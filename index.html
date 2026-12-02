@@ -1103,7 +1103,8 @@ function placeClick(x,y){
  save();paint();info();
 }
 const KCOL={sv:'#e53935',sh:'#fdd835',la:'#29b6f6',dp:'#ff7043',pe:'#ab47bc'},KSYM={sv:'P',sh:'M',la:'L',dp:'D',pe:'PE'},KNOME={sv:'Placa',sh:'Marca horizontal',la:"Linha d'água",dp:'Depressão',pe:'Passagem elevada',inter:'Interseção'};
-let _bg=null;
+let _bg=null;const PLIM={};
+function plIm(c){if(!SVI[c])return null;let i=PLIM[c];if(!i){i=new Image();i.onload=()=>{if(TAB==='mapa')paint()};i.src='data:image/webp;base64,'+SVI[c];PLIM[c]=i}return i.complete&&i.naturalWidth?i:null}
 function badge(s,col,sym,sel){const g=_bg;g.beginPath();g.arc(s[0],s[1],sel?12:9,0,7);g.fillStyle=col;g.fill();g.strokeStyle=sel?'#00e676':'#000';g.lineWidth=sel?3:2;g.stroke();g.font='bold 9px sans-serif';g.fillStyle=(col==='#fdd835'||col==='#ffc107')?'#000':'#fff';g.textAlign='center';g.fillText(sym,s[0],s[1]+3);g.textAlign='left'}
 function drawEl(g,C){_bg=g;
  const rows={};C.rows.forEach(r=>rows[r.t.id]=r);
@@ -1143,7 +1144,10 @@ function drawEl(g,C){_bg=g;
    else if(o.f==='oct'){g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;i?g.lineTo(s[0]+r*Math.cos(a),s[1]+r*Math.sin(a)):g.moveTo(s[0]+r*Math.cos(a),s[1]+r*Math.sin(a))}g.closePath();g.fillStyle='#d32f2f';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
    else if(o.f==='tri'){g.beginPath();g.moveTo(s[0]-r,s[1]-r*.8);g.lineTo(s[0]+r,s[1]-r*.8);g.lineTo(s[0],s[1]+r);g.closePath();g.fillStyle='#fff';g.fill();g.strokeStyle='#d32f2f';g.lineWidth=3;g.stroke()}
    else{g.beginPath();g.moveTo(s[0],s[1]-r);g.lineTo(s[0]+r,s[1]);g.lineTo(s[0],s[1]+r);g.lineTo(s[0]-r,s[1]);g.closePath();g.fillStyle=o.f==='quadObras'?'#ff9800':(o.reg==='M'?'#bdbdbd':'#fdd835');g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
-   lab(s,(o.cod||'placa')+((+o.q>1)?' ×'+o.q:''),r+13);
+   let dy=r+13;
+   const im=plIm(o.cod);if(im){const sz=Math.min(72,Math.max(34,1.3/mpp()));dy=sz/2+12;
+    g.fillStyle='#fff';g.fillRect(s[0]-sz/2-2,s[1]-sz/2-2,sz+4,sz+4);g.drawImage(im,s[0]-sz/2,s[1]-sz/2,sz,sz);g.strokeStyle=(MP.selEl&&MP.selEl.id===o.id)?'#00e676':'#000';g.lineWidth=2;g.strokeRect(s[0]-sz/2-2,s[1]-sz/2-2,sz+4,sz+4)}
+   lab(s,(o.cod||'placa')+((+o.q>1)?' ×'+o.q:''),dy);
   }else if(o.k==='la'){
    const ln=subLine(t.pts,+o.d1||0,(+o.d2>0)?+o.d2:L),w=(+o.w>0)?+o.w:.3;if(ln.length<2)return;
    stroke(offLine(ln,-(W/2-w/2)),'#29b6f6',px(w)+1);if((+o.lados||1)>1)stroke(offLine(ln,W/2-w/2),'#29b6f6',px(w)+1);
@@ -1158,7 +1162,7 @@ function drawEl(g,C){_bg=g;
   }
  });
  S.inters.forEach(o=>{if(o.lat)badge(toS(o.lat,o.lng),'#ffc107','I',MP.selEl&&MP.selEl.id===o.id)});
- S.itens.forEach(o=>{const hs=elHandles(o);if(!hs.length)return;let ll=hs[0].ll;if(hs.length>1)ll=[(hs[0].ll[0]+hs[1].ll[0])/2,(hs[0].ll[1]+hs[1].ll[1])/2];badge(toS(ll[0],ll[1]),KCOL[o.k],KSYM[o.k],MP.selEl&&MP.selEl.id===o.id)});
+ S.itens.forEach(o=>{if(o.k==='sv'&&SVI[o.cod])return;const hs=elHandles(o);if(!hs.length)return;let ll=hs[0].ll;if(hs.length>1)ll=[(hs[0].ll[0]+hs[1].ll[0])/2,(hs[0].ll[1]+hs[1].ll[1])/2];badge(toS(ll[0],ll[1]),KCOL[o.k],KSYM[o.k],MP.selEl&&MP.selEl.id===o.id)});
  if(MP.selEl&&TAB==='mapa'&&MP.mode==='pan'){const so=selObj();if(so)elHandles(so).forEach(h=>{const s=toS(h.ll[0],h.ll[1]);g.beginPath();g.arc(s[0],s[1],10,0,7);g.fillStyle='rgba(0,230,118,.25)';g.fill();g.strokeStyle='#00e676';g.lineWidth=3;g.stroke()})}
  if(MP.mode==='place'&&MP.pl&&MP.pl.k==='inter'&&MP.pl.pend&&MP.pl.pend.ll){const s=toS(MP.pl.pend.ll[0],MP.pl.pend.ll[1]);g.fillStyle='#00e676';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(s[0],s[1],7,0,7);g.fill();g.stroke();if(MP.hv){g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(MP.hv[0],MP.hv[1]);g.strokeStyle='#00e676';g.lineWidth=3;g.setLineDash([6,4]);g.stroke();g.setLineDash([])}}
  if(MP.mode==='place'&&MP.pl&&MP.pl.pend&&MP.pl.pend.t){const t=TRC(MP.pl.pend.t),p=t&&ptAt(t.pts,MP.pl.pend.d1);if(p){const s=toS(p.lat,p.lng);g.fillStyle='#00e676';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(s[0],s[1],7,0,7);g.fill();g.stroke()}}
@@ -1510,7 +1514,7 @@ function trayRender(force){
  const cnt={};all.forEach(x=>{const k=x[1]?'inter':x[0].k;cnt[k]=(cnt[k]||0)+1});
  const chips=[['*','Todos',all.length]].concat(['sv','sh','inter','la','dp','pe'].map(k=>[k,KNOME[k],cnt[k]||0])).filter(c=>c[2]||c[0]==='*');
  const rows=all.filter(x=>TRAY.f==='*'||(x[1]?'inter':x[0].k)===TRAY.f).map(x=>{const o=x[0],L=elLabel(o,x[1]),sel=MP.selEl&&MP.selEl.id===o.id,col=x[1]?'#ffc107':KCOL[o.k];
-  return '<div class="tr'+(sel?' sel':'')+'" data-act="tr-sel" data-id="'+o.id+'" data-in="'+x[1]+'"><i style="background:'+col+'"></i><span><b>'+esc(L.n)+'</b><br><small>'+esc(L.s)+'</small></span><button class="b sm x" data-act="tr-ed" data-id="'+o.id+'" data-in="'+x[1]+'" title="Editar">✎</button><button class="b sm x d" data-act="tr-del" data-id="'+o.id+'" data-in="'+x[1]+'" title="Excluir">✕</button></div>'}).join('');
+  return '<div class="tr'+(sel?' sel':'')+'" data-act="tr-sel" data-id="'+o.id+'" data-in="'+x[1]+'">'+((!x[1]&&o.k==='sv'&&SVI[o.cod])?plImg(o.cod,30,o.f):'<i style="background:'+col+'"></i>')+'<span><b>'+esc(L.n)+'</b><br><small>'+esc(L.s)+'</small></span><button class="b sm x" data-act="tr-ed" data-id="'+o.id+'" data-in="'+x[1]+'" title="Editar">✎</button><button class="b sm x d" data-act="tr-del" data-id="'+o.id+'" data-in="'+x[1]+'" title="Excluir">✕</button></div>'}).join('');
  el.innerHTML='<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Elementos na via ('+all.length+')</b><button class="b sm x" data-act="tr-x">Ocultar ×</button></div><div class="row" style="gap:4px;margin-bottom:6px">'+chips.map(c=>'<button class="b sm'+(TRAY.f===c[0]?' on':'')+'" data-act="tr-f" data-k="'+c[0]+'">'+c[1]+' '+c[2]+'</button>').join('')+'</div>'+(rows||'<p class="note">Nenhum elemento ainda. Use “Inserir no mapa” ou a aba Elementos da via.</p>');
 }
 function trFind(a){const id=a.dataset.id;return a.dataset.in==='1'?{k:'inter',id}:{k:'itens',id}}
