@@ -1183,7 +1183,29 @@ function exportKML(){
 
 
 /* ============ EXPORTAÇÃO DXF (R12, UTM SIRGAS/WGS84, metros) ============ */
-function exportDXF(){
+/* vetoriza a miniatura da placa (grade NxN -> retângulos SOLID coloridos em ACI) */
+function plVec(code){return new Promise(res=>{
+ if(!SVI[code])return res(null);
+ const im=new Image();im.onerror=()=>res(null);
+ im.onload=()=>{
+  const N=80,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,N,N);g.drawImage(im,0,0,N,N);
+  const d=g.getImageData(0,0,N,N).data;
+  const PAL=[[255,255,255,7],[15,15,15,250],[215,25,35,1],[250,210,0,2],[0,125,70,3],[0,75,165,5],[255,140,0,30],[130,130,130,8],[190,190,190,9],[0,170,200,4],[110,60,30,32]];
+  const cl=new Int16Array(N*N);
+  for(let i=0;i<N*N;i++){let b=0,bd=1e9;for(let k=0;k<PAL.length;k++){const p=PAL[k],dd=(d[i*4]-p[0])**2+(d[i*4+1]-p[1])**2+(d[i*4+2]-p[2])**2;if(dd<bd){bd=dd;b=k}}cl[i]=PAL[b][3]}
+  // fundo branco ligado à borda = transparente
+  const st=[];for(let i=0;i<N;i++){st.push(i,(N-1)*N+i,i*N,i*N+N-1)}
+  while(st.length){const i=st.pop();if(cl[i]!==7)continue;cl[i]=-1;const x=i%N,y=(i/N)|0;if(x>0)st.push(i-1);if(x<N-1)st.push(i+1);if(y>0)st.push(i-N);if(y<N-1)st.push(i+N)}
+  // junta em retângulos
+  const rects=[];let open=new Map();
+  for(let y=0;y<=N;y++){const nx=new Map();
+   if(y<N){let x=0;while(x<N){const c=cl[y*N+x];if(c===-1){x++;continue}let w=1;while(x+w<N&&cl[y*N+x+w]===c)w++;const k=x+'|'+w+'|'+c,o=open.get(k);if(o){o.h++;nx.set(k,o);open.delete(k)}else{const r={x,y,w,h:1,c};rects.push(r);nx.set(k,r)}x+=w}}
+   open=nx}
+  res({N,rects});
+ };
+ im.src='data:image/webp;base64,'+SVI[code];
+})}
+async function exportDXF(){
  const C=compute(),X=C.X;let first=null;
  S.trechos.forEach(t=>{if(!first&&t.pts&&t.pts.length)first=t.pts[0]});
  S.inters.forEach(o=>{if(!first&&o.lat)first=[o.lat,o.lng]});
@@ -1204,6 +1226,15 @@ function exportDXF(){
  Object.keys(LAY).forEach(n=>{w(0,'LAYER');w(2,n);w(70,0);w(62,LAY[n][0]);w(6,'CONTINUOUS')});
  w(0,'ENDTAB');
  w(0,'TABLE');w(2,'STYLE');w(70,1);w(0,'STYLE');w(2,'STANDARD');w(70,0);w(40,0);w(41,1);w(50,0);w(71,0);w(42,.2);w(3,'txt');w(4,'');w(0,'ENDTAB');
+ w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'BLOCKS');
+ const BL={};let nsol=0;
+ for(const c of [...new Set(S.itens.filter(i=>i.k==='sv'&&SVI[i.cod]).map(i=>i.cod))]){
+  const v=await plVec(c);if(!v)continue;const nm='PL_'+c.replace(/[^A-Za-z0-9]/g,'_');BL[c]=nm;
+  w(0,'BLOCK');w(8,'0');w(2,nm);w(70,0);w(10,0);w(20,0);w(30,0);w(3,nm);
+  v.rects.forEach(r=>{const xa=r.x/v.N-.5,xb=(r.x+r.w)/v.N-.5,yb=.5-r.y/v.N,ya=.5-(r.y+r.h)/v.N;nsol++;
+   w(0,'SOLID');w(8,'0');w(62,r.c);w(10,f(xa));w(20,f(ya));w(30,0);w(11,f(xb));w(21,f(ya));w(31,0);w(12,f(xa));w(22,f(yb));w(32,0);w(13,f(xb));w(23,f(yb));w(33,0)});
+  w(0,'ENDBLK');w(8,'0')}
  w(0,'ENDSEC');w(0,'SECTION');w(2,'ENTITIES');
  const pl=(ly,pts,closed,lt)=>{if(pts.length<2)return;w(0,'POLYLINE');w(8,ly);if(lt)w(6,lt);w(66,1);w(10,0);w(20,0);w(30,0);w(70,closed?1:0);pts.forEach(p=>{w(0,'VERTEX');w(8,ly);w(10,f(p[0]));w(20,f(p[1]));w(30,0)});w(0,'SEQEND');w(8,ly)};
  const ln=(ly,a,b)=>{w(0,'LINE');w(8,ly);w(10,f(a[0]));w(20,f(a[1]));w(30,0);w(11,f(b[0]));w(21,f(b[1]));w(31,0)};
@@ -1241,7 +1272,8 @@ function exportDXF(){
    const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+1.2)),c=U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
    const s0=U([p.lat,p.lng]),nn=[-p.ty*sg,p.tx*sg],R=1.0;
    const edge=[c[0]-nn[0]*R,c[1]-nn[1]*R];ln(ly,s0,edge);
-   if(it.f==='circ')ci(ly,c,R);
+   if(BL[it.cod]){w(0,'INSERT');w(8,ly);w(2,BL[it.cod]);w(10,f(c[0]));w(20,f(c[1]));w(30,0);w(41,2*R);w(42,2*R);w(43,1);w(50,0)}
+   else if(it.f==='circ')ci(ly,c,R);
    else if(it.f==='oct'){const q=[];for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;q.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)])}pl(ly,q,1)}
    else if(it.f==='tri')pl(ly,[[c[0]-R,c[1]+R*.8],[c[0]+R,c[1]+R*.8],[c[0],c[1]-R]],1);
    else if(it.f==='ret')pl(ly,[[c[0]-1.6,c[1]-.8],[c[0]+1.6,c[1]-.8],[c[0]+1.6,c[1]+.8],[c[0]-1.6,c[1]+.8]],1);
