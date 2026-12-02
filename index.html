@@ -244,7 +244,7 @@ aside .sh{display:none}
     <button class="b sm" id="m-go">Ir</button>
     <button class="b sm" id="m-kml">Importar KML/GeoJSON</button>
     <button class="b sm" id="m-kmlx">Exportar KML</button>
-    <select id="m-elem" title="Elemento a inserir"><option value="sv">Placa vertical</option><optgroup label="Sinalização horizontal"><option value="sh:dupla">Linha dupla contínua</option><option value="sh:simples">Linha simples contínua</option><option value="sh:trac">Linha tracejada</option><option value="sh:trac_b">Contínua + tracejada</option><option value="sh:bordo">Linha de bordo</option><option value="sh:ret">Linha de retenção</option><option value="sh:zebra">Faixa de pedestres</option></optgroup><option value="la">Linha d'água</option><option value="dp">Depressão</option><option value="pe">Passagem elevada</option><option value="inter">Interseção</option></select>
+    <select id="m-elem" title="Elemento a inserir"><option value="sv">Placa vertical</option><optgroup label="Sinalização horizontal"><option value="sh:dupla">Linha dupla contínua</option><option value="sh:simples">Linha simples contínua</option><option value="sh:trac">Linha tracejada</option><option value="sh:trac_b">Contínua + tracejada</option><option value="sh:bordo">Linha de bordo</option><option value="sh:ret">Linha de retenção</option><option value="sh:zebra">Faixa de pedestres</option></optgroup><option value="la">Linha d'água</option><option value="dp">Depressão</option><option value="lb">Lombada (ondulação transversal)</option><option value="pe">Passagem elevada</option><option value="inter">Interseção</option></select>
     <button class="b sm" id="m-cod">Placa: R-1 ▾</button>
     <button class="b sm p" id="m-place">Inserir no mapa</button>
     <button class="b sm" id="m-dxf">Exportar DXF</button>
@@ -356,8 +356,28 @@ function utm(lat,lng,zn){
 }
 const TRC=id=>S.trechos.find(t=>t.id===id);
 const ITYPES={cruz:{n:'Cruzamento (4 cantos)',c:4},T:{n:'Interseção em T (2 cantos)',c:2},esq:{n:'Esquina / em L (1 canto)',c:1}};
-function interA(o){const wA=+o.wA||0,wB=+o.wB||0,R=+o.raio||0;return r2(((+o.aN>0)?+o.aN:wA*wB+((+o.lenB>0)?wB*(+o.lenB):0))+(+o.n||0)*(1-Math.PI/4)*R*R+(+o.ad||0))}
+function interA(o){if(o.mdl==='leg')return r2(legGeo(o).area+(+o.ad||0));const wA=+o.wA||0,wB=+o.wB||0,R=+o.raio||0;return r2(((+o.aN>0)?+o.aN:wA*wB+((+o.lenB>0)?wB*(+o.lenB):0))+(+o.n||0)*(1-Math.PI/4)*R*R+(+o.ad||0))}
 /* geometria local (m) de uma interseção: polígonos do núcleo e braços */
+/* ---- interseção "entrada de rua": perna (rua transversal) com concordâncias, obliqua ou não ---- */
+function legGeo(o){
+ const a=(+o.wA||6)/2,b=(+o.wB||6)/2,R=Math.max(0,+o.raio||0),p0=(+o.psi)||90,sg=p0<0?-1:1,ps=Math.min(Math.abs(p0),175)*Math.PI/180,ps2=Math.max(ps,.1);
+ const cs=Math.cos(ps2),sn=Math.sin(ps2),Ls=Math.max(0,+o.lenB||0)+a/sn;
+ const side=k=>{const s=(a-k*b*cs)/sn,P=[s*cs-k*b*sn,a],u1=k>0?[-1,0]:[1,0],d=[cs,sn];
+  const ca=u1[0]*d[0]+u1[1]*d[1],al=Math.acos(Math.max(-1,Math.min(1,ca))),tl=R>0?R/Math.tan(al/2):0;
+  const T1=[P[0]+u1[0]*tl,P[1]+u1[1]*tl],T2=[P[0]+d[0]*tl,P[1]+d[1]*tl];
+  let arc=[T1];
+  if(R>0&&tl>0){const bx=u1[0]+d[0],by=u1[1]+d[1],bl=Math.hypot(bx,by)||1,rc=R/Math.sin(al/2),C=[P[0]+bx/bl*rc,P[1]+by/bl*rc],a1=Math.atan2(T1[1]-C[1],T1[0]-C[0]);let df=Math.atan2(T2[1]-C[1],T2[0]-C[0])-a1;while(df>Math.PI)df-=2*Math.PI;while(df<-Math.PI)df+=2*Math.PI;
+   for(let i=1;i<=10;i++){const an=a1+df*i/10;arc.push([C[0]+R*Math.cos(an),C[1]+R*Math.sin(an)])}}
+  else arc.push(T2);
+  const E=[Ls*cs+k*b*(-sn),Ls*sn+k*b*cs];arc.push(E);return{arc,T1};};
+ const L=side(1),Rr=side(-1);
+ let pL=L.arc,pR=Rr.arc,poly=pL.concat(pR.slice().reverse());
+ let ar=0;for(let i=0;i<poly.length;i++){const q=poly[i],w=poly[(i+1)%poly.length];ar+=q[0]*w[1]-w[0]*q[1]}
+ const f=(P,th)=>{const c=Math.cos(th),s=Math.sin(th);return P.map(v=>[v[0]*c-sg*v[1]*s,v[0]*s+sg*v[1]*c])};
+ const th=(+o.rot||0)*Math.PI/180;
+ return{area:r2(Math.abs(ar)/2),pathL:f(pL,th),pathR:f(pR,th),poly:f(poly,th),xL:L.T1[0],xR:Rr.T1[0],th,sg,Ls,end:f([[Ls*cs,Ls*sn]],th)[0],T1L:f([L.T1],th)[0],T1R:f([Rr.T1],th)[0]};
+}
+
 function interGeo(o,arm){
  arm=arm||15;const wA=+o.wA||6,wB=+o.wB||6,a=wA/2,b=wB/2,tp=o.tipo||'cruz',P=[];
  P.push([[-b,-a],[b,-a],[b,a],[-b,a]]);
@@ -413,7 +433,7 @@ function compute(){
 }
 
 function calcX(rows,T){
- const P=S.params,X={it:{},sh:{},la:{m:0,vol:0,forma:0},dp:{n:0,vol:0,a:0},pe:{n:0,volB:0,volC:0,aB:0},sv:{un:0,sup:0,m2:0},inter:{n:S.inters.length,a:0},concM3:0,cbuqM3:0,cbuq:0,ligA:0};
+ const P=S.params,X={it:{},sh:{},la:{m:0,vol:0,forma:0},dp:{n:0,vol:0,a:0},pe:{n:0,volB:0,volC:0,aB:0},lb:{n:0,volB:0,volC:0,aB:0},sv:{un:0,sup:0,m2:0},inter:{n:S.inters.length,a:0},concM3:0,cbuqM3:0,cbuq:0,ligA:0};
  const RW={};rows.forEach(r=>{if(!r.inter)RW[r.t.id]={L:r.L,W:r.W}});
  rows.forEach(r=>{if(r.inter)X.inter.a=r2(X.inter.a+r.aT)});
  S.itens.forEach(o=>{
@@ -448,6 +468,12 @@ function calcX(rows,T){
    X.pe.n+=q;
    if(o.mat==='conc'){X.pe.volC=r2(X.pe.volC+d.vol);X.concM3=r2(X.concM3+d.vol)}
    else{X.pe.volB=r2(X.pe.volB+d.vol);X.pe.aB=r2(X.pe.aB+d.area);X.cbuqM3=r2(X.cbuqM3+d.vol);X.ligA=r2(X.ligA+d.area)}
+  }else if(o.k==='lb'){
+   const q=(+o.q>0)?+o.q:1,A=o.tipo!=='B',Wp=(+o.larg>0)?+o.larg:R.W,c=(+o.comp>0)?+o.comp:(A?3.7:1.5),h=(+o.h>0)?+o.h:(A?9:7);
+   d.W=Wp;d.tot=c;d.vol=r2(2/3*c*h/100*Wp*q);d.area=r2(c*Wp*q);
+   X.lb.n+=q;
+   if(o.mat==='conc'){X.lb.volC=r2(X.lb.volC+d.vol);X.concM3=r2(X.concM3+d.vol)}
+   else{X.lb.volB=r2(X.lb.volB+d.vol);X.lb.aB=r2(X.lb.aB+d.area);X.cbuqM3=r2(X.cbuqM3+d.vol);X.ligA=r2(X.ligA+d.area)}
   }
  });
  X.cbuq=r2(X.cbuqM3*P.dens*(1+P.perda/100));
@@ -578,7 +604,7 @@ function rTrechos(){
 
 /* ---- Elementos da via (aba) ---- */
 let ESUB='inter';const ESQ={sv:'',svf:'*',sh:''};
-const ESUBS=[['inter','Interseções'],['sh','Sinal. horizontal'],['sv','Sinal. vertical'],['la',"Linha d'água"],['dp','Depressões'],['pe','Passagem elevada']];
+const ESUBS=[['inter','Interseções'],['sh','Sinal. horizontal'],['sv','Sinal. vertical'],['la',"Linha d'água"],['dp','Depressões'],['pe','Passagem elevada'],['lb','Lombadas']];
 const eCnt=k=>k==='inter'?S.inters.length:S.itens.filter(o=>o.k===k).length;
 const TO=()=>[['','— trecho —']].concat(S.trechos.map(t=>[t.id,t.nome]));
 const eSel=(p,v,o,re)=>'<select data-p="'+p+'" data-t="s"'+(re?' data-re="1"':'')+'>'+o.map(x=>'<option value="'+esc(x[0])+'"'+(String(v)===String(x[0])?' selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select>';
@@ -658,6 +684,13 @@ function rElem(){
    r+='<tr>'+eC('Trecho',eSel(b+'t',o.t,TO()))+eC('Posição (m)',eNum(b+'d',o.d))+eD('Estaca',o.id,'est')+eC('Compr. (m)',eNum(b+'comp',o.comp))+eC('Larg. (m)',eNum(b+'lg',o.lg))+eC('Prof. (cm)',eNum(b+'prof',o.prof))+eC('Qtd',eNum(b+'q',o.q))+eD('Área (m²)',o.id,'area')+eD('Volume (m³)',o.id,'vol')+eAct('i',ix,1)+'</tr>'});
   h+=r?eTbl(['Trecho','#Posição (m)','Estaca','#Compr. (m)','#Larg. (m)','#Prof. (cm)','#Qtd','#Área (m²)','#Vol. (m³)'],r,900):eEmpty;
  }
+ if(ESUB==='lb'){
+  h+='<div class="row bar" style="margin-bottom:10px"><button class="b p" data-act="i-add" data-k="lb">+ Lombada</button>'+plc('lb','Inserir no mapa')+'</div><p class="note">Lombada = ondulação transversal (Res. CONTRAN nº 600/2016). Tipo A: 30 km/h, comprimento 3,70 m, altura 8 a 10 cm. Tipo B: 20 km/h, comprimento 1,50 m, altura 6 a 8 cm. Largura = largura da pista. Comprimento e altura em branco = padrão do tipo (A: 9 cm; B: 7 cm). Volume = ⅔ × comprimento × altura × largura (perfil em arco). Em CBUQ entra no CBUQ, transporte e pintura de ligação. O botão “Placas” lança A-18 (saliência ou lombada) e R-19 (velocidade máxima) antes da lombada, conforme a resolução.</p>';
+  let r='';
+  S.itens.forEach((o,ix)=>{if(o.k!=='lb')return;const b='itens.'+ix+'.';
+   r+='<tr>'+eC('Trecho',eSel(b+'t',o.t,TO()))+eC('Posição (m)',eNum(b+'d',o.d))+eD('Estaca',o.id,'est')+eC('Tipo',eSel(b+'tipo',o.tipo,[['A','A — 30 km/h'],['B','B — 20 km/h']]))+eC('Larg. (m)',eNum(b+'larg',o.larg,1,'via'))+eC('Compr. (m)',eNum(b+'comp',o.comp,1,'padrão'))+eC('Altura (cm)',eNum(b+'h',o.h,1,'padrão'))+eC('Qtd',eNum(b+'q',o.q))+eC('Material',eSel(b+'mat',o.mat,[['cbuq','CBUQ'],['conc','Concreto']]))+eD('Volume (m³)',o.id,'vol')+'<td data-l=""><button class="b sm" data-act="lb-placas" data-id="'+o.id+'">Placas</button></td>'+eAct('i',ix,1)+'</tr>'});
+  h+=r?eTbl(['Trecho','#Posição (m)','Estaca','Tipo','#Larg. (m)','#Compr. (m)','#Altura (cm)','#Qtd','Material','#Vol. (m³)','Sinalização'],r,1150):eEmpty;
+ }
  if(ESUB==='pe'){
   h+='<div class="row bar" style="margin-bottom:10px"><button class="b p" data-act="i-add" data-k="pe">+ Passagem elevada</button>'+plc('pe','Inserir no mapa')+'</div><p class="note">Faixa elevada/lombada: platô + duas rampas. Rampa = altura ÷ inclinação. Volume = largura × (platô × h + rampa × h). Largura em branco = largura da via. Em CBUQ entra no CBUQ, transporte e pintura de ligação; em concreto entra no concreto e no cimento.</p>';
   let r='';
@@ -673,7 +706,7 @@ function newInter(o){
 }
 function newItem(k,o){
  const t=curT()||S.trechos[0];
- const D={sh:{sub:'dupla',d1:0,d2:0,ext:0,lw:0,nl:0,pct:0,q:1,cod:'',desc:'',un:'m'},sv:{d:0,lado:'D',cod:'',desc:'',dim:dimTxt('circ'),f:'circ',reg:'M',q:1,sup:'',off:''},la:{d1:0,d2:0,lados:2,w:.30,esp:10},dp:{d:0,comp:2,lg:1,prof:5,q:1},pe:{d:0,tipo:'Faixa elevada',larg:0,plato:4,h:10,incl:5,q:1,mat:'cbuq'}}[k];
+ const D={sh:{sub:'dupla',d1:0,d2:0,ext:0,lw:0,nl:0,pct:0,q:1,cod:'',desc:'',un:'m'},sv:{d:0,lado:'D',cod:'',desc:'',dim:dimTxt('circ'),f:'circ',reg:'M',q:1,sup:'',off:''},la:{d1:0,d2:0,lados:2,w:.30,esp:10},dp:{d:0,comp:2,lg:1,prof:5,q:1},pe:{d:0,tipo:'Faixa elevada',larg:0,plato:4,h:10,incl:5,q:1,mat:'cbuq'},lb:{d:0,tipo:'A',larg:0,comp:0,h:0,q:1,mat:'cbuq'}}[k];
  const it=Object.assign({id:uid(),k,t:t?t.id:''},JSON.parse(JSON.stringify(D)),o||{});S.itens.push(it);return it;
 }
 function addSV(code){
@@ -708,6 +741,7 @@ function items(C){
  /* ---- elementos da via ---- */
  const X=C.X;
  if(X.dp.n){add('RECOMPOSIÇÃO DE DEPRESSÕES DO PAVIMENTO COM CBUQ (reperfilagem)','m³',X.dp.vol,X.dp.n+' depressão(ões): Σ compr. × larg. × prof. = '+nf(X.dp.a)+' m² → '+nf(X.dp.vol)+' m³ (incluída no CBUQ e transporte acima; área na pintura de ligação)','verificar')}
+ if(X.lb.volB)add('LOMBADA (ONDULAÇÃO TRANSVERSAL) EM CBUQ — volume','m³',X.lb.volB,X.lb.n+' un: ⅔ × compr. × altura × largura (Res. CONTRAN 600/2016) = '+nf(X.lb.volB)+' m³ (incluído no CBUQ e transporte acima)','verificar');
  if(X.pe.volB)add('PASSAGEM ELEVADA / LOMBADA EM CBUQ — volume','m³',X.pe.volB,X.pe.n+' un: platô + rampas (inclinação conf. projeto) = '+nf(X.pe.volB)+' m³ (incluído no CBUQ e transporte acima)','verificar');
  if(X.pe.volC)add('PASSAGEM ELEVADA EM CONCRETO — volume','m³',X.pe.volC,'platô + rampas = '+nf(X.pe.volC)+' m³ (concreto fck 25 MPa)','verificar');
  if(X.la.m){
@@ -715,7 +749,7 @@ function items(C){
   add('CONCRETO FCK 25 MPA PARA LINHA D\'ÁGUA — dosado em obra com betoneira (traço 1:2:3, a/c 0,55), lançamento e adensamento','m³',X.la.vol,'Σ ext. × larg. × esp. = '+nf(X.la.vol)+' m³','verificar');
   add('FÔRMA PARA LINHA D\'ÁGUA (tábua/chapa — face lateral)','m²',X.la.forma,'Σ ext. × esp. = '+nf(X.la.forma)+' m²','verificar');
  }
- if(X.pe.volC&&!X.la.m)add('CONCRETO FCK 25 MPA — dosado em obra com betoneira (traço 1:2:3, a/c 0,55)','m³',X.pe.volC,'passagem elevada em concreto','verificar');
+ if((X.pe.volC+X.lb.volC)&&!X.la.m)add('CONCRETO FCK 25 MPA — dosado em obra com betoneira (traço 1:2:3, a/c 0,55)','m³',r2(X.pe.volC+X.lb.volC),'passagem elevada / lombada em concreto','verificar');
  Object.values(X.sh).forEach(g=>{
   if(g.sub==='outro')add('SINALIZAÇÃO HORIZONTAL — '+g.nome.toUpperCase()+(g.cod?' ('+g.cod+')':''),g.un,g.qtd,nf(g.qtd)+' '+g.un,'catálogo MBST');
   else add('SINALIZAÇÃO HORIZONTAL COM TINTA RETRORREFLETIVA — '+g.nome.toUpperCase(),'m²',g.area,(g.ext?'Extensão = '+nf(g.ext)+' m → ':'')+nf(g.area)+' m² de tinta (mesma conta da memória)','verificar');
@@ -774,7 +808,7 @@ function rMemCalc(){
  const tn=id=>{const t=TRC(id);return t?esc(t.nome):'—'};
  let el='';
  if(S.inters.length){
-  el+='<h4>4.1 INTERSEÇÕES</h4>'+stT(['Item','Interseção','Tipo','Vias A × B (m)','Raio (m)','Cantos','Núcleo (m²)','Cantos (m²)','Adic. (m²)','Área total (m²)'],S.inters.map((i,k)=>{const nu=(+i.aN>0)?+i.aN:r2((+i.wA||0)*(+i.wB||0)+((+i.lenB>0)?(+i.wB||0)*(+i.lenB):0)),ca=r2((+i.n||0)*(1-Math.PI/4)*(+i.raio||0)*(+i.raio||0));return '<tr'+(k%2?' class="alt"':'')+'><td data-l="Item">'+(k+1)+'</td><td data-l="Interseção"><b>'+esc(i.nome)+'</b></td><td data-l="Tipo">'+ITYPES[i.tipo].n+'</td><td class="n" data-l="Vias A × B">'+nf(i.wA)+' × '+nf(i.wB)+'</td><td class="n" data-l="Raio">'+nf(i.raio)+'</td><td class="n" data-l="Cantos">'+nf(i.n,0)+'</td><td class="n" data-l="Núcleo">'+nf(nu)+'</td><td class="n" data-l="Cantos (m²)">'+nf(ca)+'</td><td class="n" data-l="Adicional">'+(+i.ad?nf(i.ad):'—')+'</td><td class="n" data-l="Área total"><b>'+nf(interA(i))+'</b></td></tr>'}).join(''))+'<p class="frm">Área da interseção = núcleo (via A × via B) + n × (1 − π/4) × R² (concordâncias de canto) + adicional. Somada ao CBUQ conforme a seção-tipo adotada.</p>';
+  el+='<h4>4.1 INTERSEÇÕES</h4>'+stT(['Item','Interseção','Tipo','Vias A × B (m)','Raio (m)','Cantos','Núcleo (m²)','Cantos (m²)','Adic. (m²)','Área total (m²)'],S.inters.map((i,k)=>{const nu=i.mdl==='leg'?legGeo(i).area:((+i.aN>0)?+i.aN:r2((+i.wA||0)*(+i.wB||0)+((+i.lenB>0)?(+i.wB||0)*(+i.lenB):0))),ca=i.mdl==='leg'?0:r2((+i.n||0)*(1-Math.PI/4)*(+i.raio||0)*(+i.raio||0));return '<tr'+(k%2?' class="alt"':'')+'><td data-l="Item">'+(k+1)+'</td><td data-l="Interseção"><b>'+esc(i.nome)+'</b></td><td data-l="Tipo">'+ITYPES[i.tipo].n+'</td><td class="n" data-l="Vias A × B">'+nf(i.wA)+' × '+nf(i.wB)+'</td><td class="n" data-l="Raio">'+nf(i.raio)+'</td><td class="n" data-l="Cantos">'+nf(i.n,0)+'</td><td class="n" data-l="Núcleo">'+nf(nu)+'</td><td class="n" data-l="Cantos (m²)">'+nf(ca)+'</td><td class="n" data-l="Adicional">'+(+i.ad?nf(i.ad):'—')+'</td><td class="n" data-l="Área total"><b>'+nf(interA(i))+'</b></td></tr>'}).join(''))+'<p class="frm">Área da interseção = núcleo (via A × via B) + n × (1 − π/4) × R² (concordâncias de canto) + adicional. Para entradas de rua lançadas no mapa (perna com concordâncias), o núcleo é a área entre a borda da via principal, os raios de concordância e a largura da rua transversal. Somada ao CBUQ conforme a seção-tipo adotada.</p>';
  }
  const its=k=>S.itens.map((o,ix)=>[o,ix]).filter(x=>x[0].k===k);
  if(its('sh').length){
@@ -791,6 +825,9 @@ function rMemCalc(){
  }
  if(its('pe').length){
   el+='<h4>4.6 PASSAGEM ELEVADA</h4>'+stT(['Item','Trecho','Estaca','Tipo','Larg. (m)','Platô (m)','h (cm)','Incl. (%)','Rampa (m)','Qtd','Material','Volume (m³)'],its('pe').map((x,k)=>{const o=x[0],d=X.it[o.id]||{};return '<tr'+(k%2?' class="alt"':'')+'><td data-l="Item">'+(k+1)+'</td><td data-l="Trecho">'+tn(o.t)+'</td><td data-l="Estaca">'+est(o.d)+'</td><td data-l="Tipo">'+esc(o.tipo)+'</td><td class="n" data-l="Larg. (m)">'+nf(d.W)+'</td><td class="n" data-l="Platô (m)">'+nf(o.plato)+'</td><td class="n" data-l="h (cm)">'+nf(o.h,1)+'</td><td class="n" data-l="Incl. (%)">'+nf(o.incl,1)+'</td><td class="n" data-l="Rampa (m)">'+nf(d.Lr)+'</td><td class="n" data-l="Qtd">'+nf(o.q>0?o.q:1,0)+'</td><td data-l="Material">'+(o.mat==='conc'?'Concreto':'CBUQ')+'</td><td class="n" data-l="Volume (m³)"><b>'+nf(d.vol)+'</b></td></tr>'}).join(''))+'<p class="frm">Rampa = h ÷ inclinação. Volume = largura × (platô × h + rampa × h), com duas rampas triangulares.</p>';
+ }
+ if(its('lb').length){
+  el+='<h4>4.7 LOMBADAS (ONDULAÇÃO TRANSVERSAL)</h4>'+stT(['Item','Trecho','Estaca','Tipo','Larg. (m)','Compr. (m)','Altura (cm)','Qtd','Material','Volume (m³)'],its('lb').map((x,k)=>{const o=x[0],d=X.it[o.id]||{};return '<tr'+(k%2?' class="alt"':'')+'><td data-l="Item">'+(k+1)+'</td><td data-l="Trecho">'+tn(o.t)+'</td><td data-l="Estaca">'+est(o.d)+'</td><td data-l="Tipo">'+(o.tipo==='B'?'B (20 km/h)':'A (30 km/h)')+'</td><td class="n" data-l="Larg. (m)">'+nf(d.W)+'</td><td class="n" data-l="Compr. (m)">'+nf(d.tot)+'</td><td class="n" data-l="Altura (cm)">'+nf((+o.h>0)?+o.h:(o.tipo==='B'?7:9),1)+'</td><td class="n" data-l="Qtd">'+nf(o.q>0?o.q:1,0)+'</td><td data-l="Material">'+(o.mat==='conc'?'Concreto':'CBUQ')+'</td><td class="n" data-l="Volume (m³)"><b>'+nf(d.vol)+'</b></td></tr>'}).join(''))+'<p class="frm">Ondulação transversal conforme Resolução CONTRAN nº 600/2016 (tipo A: 3,70 m, 8–10 cm; tipo B: 1,50 m, 6–8 cm), com largura da pista. Volume = ⅔ × comprimento × altura × largura (perfil em arco). Sinalização: placa A-18 e R-19 antes da lombada.</p>';
  }
  const elPage=el?'<div class="page">'+head('MEMÓRIA DE CÁLCULO — ELEMENTOS DA VIA')+'<h4>4. ELEMENTOS DA VIA</h4>'+el+foot+'</div>':'';
  const kv=a=>'<table class="kv"><tbody>'+a.map(p=>'<tr><td class="l">'+p[0]+'</td><td>'+p[1]+'</td></tr>').join('')+'</tbody></table>';
@@ -1002,7 +1039,7 @@ function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?(
 function hover(x,y){MP.hv=[x,y];if((MP.mode==='draw'&&MP.draft.length)||(MP.mode==='place'&&MP.pl&&MP.pl.pend))paint()}
 function info(){
  const t=curT(),el=$('#mapinfo');
- if(MP.mode==='place'&&MP.pl){const PN={inter:'interseção',sh:'marca horizontal',sv:'placa',la:"linha d'água",dp:'depressão',pe:'passagem elevada'};el.textContent='INSERINDO '+PN[MP.pl.k]+(MP.pl.k==='sh'&&SHK[MP.pl.sub]?' — '+SHK[MP.pl.sub].n:'')+(MP.pl.k==='sv'&&MP.pl.cod?' '+MP.pl.cod:'')+(MP.pl.pend?(MP.pl.k==='inter'?' • toque na rua transversal (direção e comprimento da entrada)':' • início E '+est(MP.pl.pend.d1)+' → toque o fim'):(MP.pl.k==='inter'?' • toque sobre o eixo da via principal':' • toque num trecho'));return}
+ if(MP.mode==='place'&&MP.pl){const PN={inter:'interseção',sh:'marca horizontal',sv:'placa',la:"linha d'água",dp:'depressão',pe:'passagem elevada',lb:'lombada'};el.textContent='INSERINDO '+PN[MP.pl.k]+(MP.pl.k==='sh'&&SHK[MP.pl.sub]?' — '+SHK[MP.pl.sub].n:'')+(MP.pl.k==='sv'&&MP.pl.cod?' '+MP.pl.cod:'')+(MP.pl.pend?(MP.pl.k==='inter'?' • toque na rua transversal (direção e comprimento da entrada)':' • início E '+est(MP.pl.pend.d1)+' → toque o fim'):(MP.pl.k==='inter'?' • toque sobre o eixo da via principal':' • toque num trecho'));return}
  if(MP.mode==='draw'){const L=geoLen(MP.draft);el.textContent='DESENHANDO "'+(t?t.nome:'')+'" • '+MP.draft.length+' pts • '+nf(L)+' m • '+est(L);return}
  if(!t){el.textContent='Selecione ou crie um trecho. Zoom '+MP.z;return}
  const C=compute().rows.find(r=>r.t.id===t.id);
@@ -1078,11 +1115,12 @@ function placeClick(x,y){
   if(!pl.pend){
    const h=hitTrecho(x,y,40);let ll=fromS(x,y),wA=0,rot=0,sec=null;
    if(h){const p=ptAt(h.t.pts,h.d);ll=[p.lat,p.lng];wA=widthOf(h.t);rot=Math.atan2(p.ty,p.tx)*180/Math.PI;sec=h.t.sec}
-   pl.pend={ll,wA,rot,sec,t:h?h.t.id:null};toast('Agora toque na rua transversal (direção e comprimento da entrada)');paint();info();return}
+   pl.pend={ll,wA,rot,sec,t:h?h.t.id:null,d:h?r2(h.d):0};toast('Agora toque na rua transversal (direção e comprimento da entrada)');paint();info();return}
   const c=pl.pend,s0=toS(c.ll[0],c.ll[1]),de=(x-s0[0])*mpp(),dn=-(y-s0[1])*mpp(),dist=Math.hypot(de,dn);
-  let rot=c.rot,len=0;
-  if(dist>3){rot=Math.atan2(dn,de)*180/Math.PI-90;len=Math.max(0,r2(dist-(c.wA||6)/2))}
-  const ex={lat:c.ll[0],lng:c.ll[1],rot:r2(rot),tipo:'T',n:2,lenB:len};
+  let psi=90,len=0;
+  if(dist>3){psi=Math.atan2(dn,de)*180/Math.PI-c.rot;while(psi>180)psi-=360;while(psi<=-180)psi+=360;if(Math.abs(Math.abs(psi)-90)<5)psi=psi<0?-90:90;if(Math.abs(psi)<10)psi=psi<0?-10:10;if(Math.abs(psi)>170)psi=psi<0?-170:170;len=Math.max(0,r2(dist-((c.wA||6)/2)/Math.sin(Math.abs(psi)*Math.PI/180)))}
+  else psi=90;
+  const ex={lat:c.ll[0],lng:c.ll[1],rot:r2(c.rot),psi:r2(psi),mdl:'leg',tipo:'T',n:2,lenB:len,raio:5,t:c.t||'',d:c.d||0};
   if(c.wA>0)ex.wA=r2(c.wA);if(c.sec)ex.sec=c.sec;
   const o=newInter(ex);pl.pend=null;save();toast(o.nome+' inserida seguindo a via — entrada de '+nf(len)+' m');paint();info();return;
  }
@@ -1102,7 +1140,7 @@ function placeClick(x,y){
  }
  save();paint();info();
 }
-const KCOL={sv:'#e53935',sh:'#fdd835',la:'#29b6f6',dp:'#ff7043',pe:'#ab47bc'},KSYM={sv:'P',sh:'M',la:'L',dp:'D',pe:'PE'},KNOME={sv:'Placa',sh:'Marca horizontal',la:"Linha d'água",dp:'Depressão',pe:'Passagem elevada',inter:'Interseção'};
+const KCOL={sv:'#e53935',sh:'#fdd835',la:'#29b6f6',dp:'#ff7043',pe:'#ab47bc',lb:'#fb8c00'},KSYM={sv:'P',sh:'M',la:'L',dp:'D',pe:'PE',lb:'LB'},KNOME={lb:'Lombada',sv:'Placa',sh:'Marca horizontal',la:"Linha d'água",dp:'Depressão',pe:'Passagem elevada',inter:'Interseção'};
 let _bg=null;const PLIM={};
 function plIm(c){if(!SVI[c])return null;let i=PLIM[c];if(!i){i=new Image();i.onload=()=>{if(TAB==='mapa')paint()};i.src='data:image/webp;base64,'+SVI[c];PLIM[c]=i}return i.complete&&i.naturalWidth?i:null}
 function badge(s,col,sym,sel){const g=_bg;g.beginPath();g.arc(s[0],s[1],sel?12:9,0,7);g.fillStyle=col;g.fill();g.strokeStyle=sel?'#00e676':'#000';g.lineWidth=sel?3:2;g.stroke();g.font='bold 9px sans-serif';g.fillStyle=(col==='#fdd835'||col==='#ffc107')?'#000':'#fff';g.textAlign='center';g.fillText(sym,s[0],s[1]+3);g.textAlign='left'}
@@ -1114,6 +1152,11 @@ function drawEl(g,C){_bg=g;
  const lab=(s,tx,dy)=>{g.font='bold 10px sans-serif';const w=g.measureText(tx).width;g.fillStyle='rgba(0,0,0,.75)';g.fillRect(s[0]-w/2-3,s[1]+dy-9,w+6,13);g.fillStyle='#fff';g.fillText(tx,s[0]-w/2,s[1]+dy+1)};
  g.lineJoin='round';g.lineCap='butt';
  S.inters.forEach(o=>{if(!o.lat)return;
+  if(o.mdl==='leg'){const G=legGeo(o),w=P=>P.map(v=>mv(o.lat,o.lng,v[0],v[1]));
+   poly(w(G.poly),'rgba(129,199,132,.55)',null);stroke(w(G.pathL),'#ffeb3b',3);stroke(w(G.pathR),'#ffeb3b',3);
+   const s=toS(o.lat,o.lng);lab(toS(...mv(o.lat,o.lng,G.end[0],G.end[1])),o.nome+' · '+nf(interA(o),0)+' m² · '+nf(o.wB)+' m',0);
+   if(o.t&&TRC(o.t)){[G.xL,G.xR].forEach(x=>{const d=(+o.d||0)+x*G.sg*0+(x)*(1);const q=ptAt(TRC(o.t).pts,Math.max(0,d));if(q){const ss=toS(q.lat,q.lng);g.fillStyle='#ff5252';g.beginPath();g.arc(ss[0],ss[1],3.5,0,7);g.fill()}})}
+   return}
   interGeo(o).forEach((P,i)=>poly(P.map(v=>mv(o.lat,o.lng,v[0],v[1])),i?'rgba(255,193,7,.25)':'rgba(255,193,7,.55)','#ffc107',1.5));
   const s=toS(o.lat,o.lng);lab(s,o.nome+' · '+nf(interA(o),0)+' m²',0);
  });
@@ -1155,6 +1198,12 @@ function drawEl(g,C){_bg=g;
    const p=ptAt(t.pts,o.d);if(!p)return;const s=toS(p.lat,p.lng);
    g.save();g.translate(s[0],s[1]);g.rotate(Math.atan2(-p.ty,p.tx));g.beginPath();g.ellipse(0,0,Math.max(6,(+o.comp||1)/2/mpp()),Math.max(5,(+o.lg||1)/2/mpp()),0,0,7);g.fillStyle='rgba(255,112,67,.6)';g.fill();g.strokeStyle='#bf360c';g.lineWidth=2;g.stroke();g.restore();
    lab(s,'depr. '+nf((+o.comp||0)*(+o.lg||0),1)+' m²',-12);
+  }else if(o.k==='lb'){
+   const p=ptAt(t.pts,o.d);if(!p)return;const s=toS(p.lat,p.lng),len=Math.max(5,(dd.tot||3.7)/mpp()),wd=Math.max(8,(dd.W||W)/mpp());
+   g.save();g.translate(s[0],s[1]);g.rotate(Math.atan2(-p.ty,p.tx));g.fillStyle='rgba(255,214,0,.85)';g.fillRect(-len/2,-wd/2,len,wd);
+   g.save();g.beginPath();g.rect(-len/2,-wd/2,len,wd);g.clip();g.strokeStyle='#111';g.lineWidth=Math.max(2,len/4);const st=Math.max(5,len*.9);for(let y=-wd;y<wd;y+=st*2){g.beginPath();g.moveTo(-len,y);g.lineTo(len,y+len*2);g.stroke()}g.restore();
+   g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(-len/2,-wd/2,len,wd);g.restore();
+   lab(s,'Lombada '+(o.tipo==='B'?'B':'A'),-wd/2-4);
   }else if(o.k==='pe'){
    const p=ptAt(t.pts,o.d);if(!p)return;const s=toS(p.lat,p.lng),len=Math.max(3,(dd.tot||4)/mpp()),wd=Math.max(6,(dd.W||W)/mpp());
    g.save();g.translate(s[0],s[1]);g.rotate(Math.atan2(-p.ty,p.tx));g.fillStyle='rgba(229,57,53,.55)';g.fillRect(-len/2,-wd/2,len,wd);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(-len/2,-wd/2,len,wd);g.restore();
@@ -1217,7 +1266,7 @@ async function exportDXF(){
  const zn=Math.floor((first[1]+180)/6)+1,U=q=>utm(q[0],q[1],zn),rows={};C.rows.forEach(r=>rows[r.t.id]=r);
  const asc=s=>String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'?');
  const f=v=>(+v).toFixed(3);
- const LAY={EIXO:[1],PISTA:[8],ESTACAS:[3],TEXTO:[7],INTERSECOES:[5],SH_AMARELA:[2],SH_BRANCA:[7],PLACAS_R:[1],PLACAS_A:[2],PLACAS_MANUAL:[8],PLACAS_CHAMADA:[11],LINHA_DAGUA:[4],DEPRESSOES:[30],PASSAGEM_ELEVADA:[6]};
+ const LAY={EIXO:[1],PISTA:[8],ESTACAS:[3],TEXTO:[7],INTERSECOES:[5],SH_AMARELA:[2],SH_BRANCA:[7],PLACAS_R:[1],PLACAS_A:[2],PLACAS_MANUAL:[8],PLACAS_CHAMADA:[11],LOMBADAS:[40],LINHA_DAGUA:[4],DEPRESSOES:[30],PASSAGEM_ELEVADA:[6]};
  const o=[],w=(c,v)=>o.push(c+'\n'+v);
  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSUNITS');w(70,6);w(0,'ENDSEC');
  w(0,'SECTION');w(2,'TABLES');
@@ -1232,7 +1281,7 @@ async function exportDXF(){
  w(0,'TABLE');w(2,'STYLE');w(70,1);w(0,'STYLE');w(2,'STANDARD');w(70,0);w(40,0);w(41,1);w(50,0);w(71,0);w(42,.2);w(3,'txt');w(4,'');w(0,'ENDTAB');
  w(0,'ENDSEC');
  w(0,'SECTION');w(2,'BLOCKS');
- const BL={};let nsol=0;
+ const PLR=2.5,BL={};let nsol=0;
  for(const c of [...new Set(S.itens.filter(i=>i.k==='sv'&&SVI[i.cod]).map(i=>i.cod))]){
   const v=await plVec(c);if(!v)continue;const nm='PL_'+c.replace(/[^A-Za-z0-9]/g,'_');BL[c]=nm;
   w(0,'BLOCK');w(8,'0');w(2,nm);w(70,0);w(10,0);w(20,0);w(30,0);w(3,nm);
@@ -1255,6 +1304,14 @@ async function exportDXF(){
   const m=ptAt(t.pts,L/2),mp=U([m.lat,m.lng]);tx('TEXTO',mp,2.2,t.nome+' ('+nf(t.comp)+' m x '+nf(W)+' m)',deg(m.tx,m.ty));
  });
  S.inters.forEach(i=>{if(!i.lat)return;const c=U([i.lat,i.lng]);
+  if(i.mdl==='leg'){const G=legGeo(i),W2=P=>P.map(v=>[c[0]+v[0],c[1]+v[1]]);
+   pl('INTERSECOES',W2(G.pathL.concat(G.pathR.slice().reverse())),0);
+   const fm=(+i.rot||0)+0;
+   [[G.T1L,G.xL],[G.T1R,G.xR]].forEach(q=>{const a=[c[0]+q[0][0],c[1]+q[0][1]],ax=[c[0]+q[0][0]-(q[0][1]?0:0),c[1]+q[0][1]];const dch=(+i.d||0)+q[1];
+    const tg=[Math.cos(G.th),Math.sin(G.th)],nm=[-tg[1],tg[0]],wa=(+i.wA||6)/2*(G.sg);const b0=[a[0]-nm[0]*wa,a[1]-nm[1]*wa];ln('INTERSECOES',a,b0);tx('INTERSECOES',[a[0]+nm[0]*.3*G.sg,a[1]+nm[1]*.3*G.sg],1.0,'EST. '+est(dch),Math.atan2(nm[1]*G.sg,nm[0]*G.sg)*180/Math.PI)});
+   const e0=W2([G.pathL[G.pathL.length-1]])[0],e1=W2([G.pathR[G.pathR.length-1]])[0];ln('INTERSECOES',e0,e1);
+   const mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2];tx('INTERSECOES',mid,1.0,nf(i.wB)+' m',Math.atan2(e1[1]-e0[1],e1[0]-e0[0])*180/Math.PI);
+   const ax=[G.end[0],G.end[1]],aa=Math.atan2(ax[1],ax[0])*180/Math.PI;tx('INTERSECOES',[c[0]+ax[0]*.5,c[1]+ax[1]*.5],1.2,i.nome+' (R='+nf(i.raio,1)+' m)',aa);return}
   interGeo(i).forEach((P,k)=>pl('INTERSECOES',P.map(v=>[c[0]+v[0],c[1]+v[1]]),1));
   tx('INTERSECOES',[c[0]-4,c[1]-1],1.5,i.nome+' - '+nf(interA(i))+' m2',0)});
  S.itens.forEach(it=>{
@@ -1273,26 +1330,36 @@ async function exportDXF(){
     else for(let u=-W/2+.4;u<W/2-.1;u+=.8)pl(ly,rect([c[0]+nn[0]*u,c[1]+nn[1]*u],tt,nn,1.5,.2),1);
     tx(ly,[c[0]+nn[0]*(W/2+.5),c[1]+nn[1]*(W/2+.5)],.8,k.cod,0)}
   }else if(it.k==='sv'){
-   const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+1.2)),c=U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
-   const s0=U([p.lat,p.lng]),nn=[-p.ty*sg,p.tx*sg],R=1.0;
+   const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+PLR+.6)),c=U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
+   const s0=U([p.lat,p.lng]),nn=[-p.ty*sg,p.tx*sg],R=PLR;
    const edge=[c[0]-nn[0]*R,c[1]-nn[1]*R];ln(ly,s0,edge);
    if(BL[it.cod]){w(0,'INSERT');w(8,ly);w(2,BL[it.cod]);w(10,f(c[0]));w(20,f(c[1]));w(30,0);w(41,2*R);w(42,2*R);w(43,1);w(50,0)}
    else if(it.f==='circ')ci(ly,c,R);
    else if(it.f==='oct'){const q=[];for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;q.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)])}pl(ly,q,1)}
    else if(it.f==='tri')pl(ly,[[c[0]-R,c[1]+R*.8],[c[0]+R,c[1]+R*.8],[c[0],c[1]-R]],1);
-   else if(it.f==='ret')pl(ly,[[c[0]-1.6,c[1]-.8],[c[0]+1.6,c[1]-.8],[c[0]+1.6,c[1]+.8],[c[0]-1.6,c[1]+.8]],1);
-   else pl(ly,[[c[0],c[1]-1.2],[c[0]+1.2,c[1]],[c[0],c[1]+1.2],[c[0]-1.2,c[1]]],1);
-   const txt=(it.cod||'placa')+(it.desc?' - '+it.desc:'')+((+it.q>1)?' (x'+it.q+')':'')+' - E '+est(it.d)+' L'+(it.lado==='E'?'E':'D'),th=1.0,len=Math.max(4,txt.length*0.8*th),dr=nn[0]>=0?1:-1;
-   const P0=[c[0]+nn[0]*R*1.2,c[1]+nn[1]*R*1.2],P1=[P0[0]+nn[0]*3+dr*1.5,P0[1]+nn[1]*3],P2=[P1[0]+dr*len,P1[1]];
+   else if(it.f==='ret')pl(ly,[[c[0]-1.6*R,c[1]-.8*R],[c[0]+1.6*R,c[1]-.8*R],[c[0]+1.6*R,c[1]+.8*R],[c[0]-1.6*R,c[1]+.8*R]],1);
+   else pl(ly,[[c[0],c[1]-1.2*R],[c[0]+1.2*R,c[1]],[c[0],c[1]+1.2*R],[c[0]-1.2*R,c[1]]],1);
+   const txt=(it.cod||'placa')+(it.desc?' - '+it.desc:'')+((+it.q>1)?' (x'+it.q+')':'')+' - E '+est(it.d)+' L'+(it.lado==='E'?'E':'D'),th=1.6,len=Math.max(6,txt.length*0.8*th),dr=nn[0]>=0?1:-1;
+   const P0=[c[0]+nn[0]*R*1.2,c[1]+nn[1]*R*1.2],P1=[P0[0]+nn[0]*5+dr*2.5,P0[1]+nn[1]*5],P2=[P1[0]+dr*len,P1[1]];
    ln('PLACAS_CHAMADA',P0,P1);ln('PLACAS_CHAMADA',P1,P2);
    tx('PLACAS_CHAMADA',[Math.min(P1[0],P2[0])+.2,P1[1]+.25],th,txt,0);
   }else if(it.k==='la'){
    const l=subLine(t.pts,+it.d1||0,(+it.d2>0)?+it.d2:L),w=(+it.w>0)?+it.w:.3;if(l.length<2)return;
-   const sides=((+it.lados||1)>1)?[-1,1]:[-1];sides.forEach(s=>{pl('LINHA_DAGUA',U2(offLine(l,s*W/2)),0);pl('LINHA_DAGUA',U2(offLine(l,s*(W/2-w))),0)});
+   const sides=((+it.lados||1)>1)?[-1,1]:[-1];sides.forEach(s=>{const A=U2(offLine(l,s*W/2)),B=U2(offLine(l,s*(W/2-w)));pl('LINHA_DAGUA',A,0);pl('LINHA_DAGUA',B,0);
+    ln('LINHA_DAGUA',A[0],B[0]);ln('LINHA_DAGUA',A[A.length-1],B[B.length-1]);
+    const cum=P=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c},
+     at=(P,c,d)=>{let i=1;while(i<P.length-1&&c[i]<d)i++;const u=(c[i]-c[i-1])>0?Math.max(0,Math.min(1,(d-c[i-1])/(c[i]-c[i-1]))):0;return[P[i-1][0]+u*(P[i][0]-P[i-1][0]),P[i-1][1]+u*(P[i][1]-P[i-1][1])]},
+     cA=cum(A),cB=cum(B),LA=cA[cA.length-1],LB=cB[cB.length-1],sp=Math.max(.25,w*.9),nh=Math.min(4000,Math.floor(LA/sp));
+    for(let k=1;k<nh;k++){const d=k*sp;ln('LINHA_DAGUA',at(A,cA,d),at(B,cB,Math.min(LB,d*LB/LA+w)))}});
   }else if(it.k==='dp'){
    const p=ptAt(t.pts,it.d);if(!p)return;const c=U([p.lat,p.lng]),a=(+it.comp||1)/2,b=(+it.lg||1)/2,q=[];
    for(let i=0;i<24;i++){const th=i*Math.PI/12,x=a*Math.cos(th),y=b*Math.sin(th);q.push([c[0]+x*p.tx-y*p.ty,c[1]+x*p.ty+y*p.tx])}
    pl('DEPRESSOES',q,1);tx('DEPRESSOES',[c[0]+a,c[1]+b],.6,'DEPR '+nf(it.comp)+'x'+nf(it.lg)+'x'+nf(it.prof,0)+'cm',0);
+  }else if(it.k==='lb'){
+   const p=ptAt(t.pts,it.d);if(!p)return;const c=U([p.lat,p.lng]),tt=[p.tx,p.ty],nn=[-p.ty,p.tx],hl=(dd.tot||3.7)/2,hw=(dd.W||W)/2;
+   pl('LOMBADAS',rect(c,tt,nn,hl,hw),1);
+   for(let u=-hw+.5;u<hw-.2;u+=1.0)ln('LOMBADAS',[c[0]+nn[0]*u-tt[0]*hl,c[1]+nn[1]*u-tt[1]*hl],[c[0]+nn[0]*(u+.5)+tt[0]*hl,c[1]+nn[1]*(u+.5)+tt[1]*hl]);
+   tx('LOMBADAS',[c[0]+nn[0]*(hw+.6),c[1]+nn[1]*(hw+.6)],.8,'LOMBADA TIPO '+(it.tipo==='B'?'B':'A')+' '+nf(dd.tot)+'m h='+nf((+it.h>0)?+it.h:(it.tipo==='B'?7:9),0)+'cm',deg(-p.ty,p.tx));
   }else if(it.k==='pe'){
    const p=ptAt(t.pts,it.d);if(!p)return;const c=U([p.lat,p.lng]);
    pl('PASSAGEM_ELEVADA',rect(c,[p.tx,p.ty],[-p.ty,p.tx],(dd.tot||4)/2,(dd.W||W)/2),1);
@@ -1370,7 +1437,7 @@ function elHandles(o){
  if(o.k===undefined)return o.lat?[{key:'c',ll:[o.lat,o.lng]}]:[];
  const t=TRC(o.t);if(!t||!t.pts||t.pts.length<2)return[];const L=geoLen(t.pts),H=[],pt=(key,d,off)=>{const p=ptAt(t.pts,d);if(p)H.push({key,ll:[p.lat,p.lng]})};
  if(o.k==='sv'){const ll=placaLL(o,t,widthOf(t));if(ll)H.push({key:'p',ll})}
- else if(o.k==='dp'||o.k==='pe')pt('d',o.d);
+ else if(o.k==='dp'||o.k==='pe'||o.k==='lb')pt('d',o.d);
  else if(o.k==='la'||(o.k==='sh'&&o.sub!=='outro'&&!(SHK[o.sub]||{}).across)){pt('d1',+o.d1||0);pt('d2',(+o.d2>0)?+o.d2:L)}
  else pt('d1',o.d1);
  return H;
@@ -1384,7 +1451,7 @@ function hitEl(x,y){
 }
 function dragEl(x,y){
  const o=selObj();if(!o)return;
- if(MP.selEl.k==='inter'){const ll=fromS(x,y);o.lat=ll[0];o.lng=ll[1];paint();return}
+ if(MP.selEl.k==='inter'){if(o.mdl==='leg'&&o.t){const h=hitTrecho(x,y,900,o.t);if(h){const p=ptAt(h.t.pts,h.d);o.lat=p.lat;o.lng=p.lng;o.rot=r2(Math.atan2(p.ty,p.tx)*180/Math.PI);o.d=r2(h.d)}paint();return}const ll=fromS(x,y);o.lat=ll[0];o.lng=ll[1];paint();return}
  const h=hitTrecho(x,y,900,MP.dg==='p'?null:o.t);if(!h)return;o.t=h.t.id;const d=r2(h.d);
  if(MP.dg==='p'){o.d=d;o.lado=h.side;o.off=r2(Math.max(widthOf(h.t)/2+.3,h.dist*mpp()))}else o[MP.dg]=d;
  paint();
@@ -1395,7 +1462,8 @@ function elPanel(){
  const isI=MP.selEl.k==='inter',ix=isI?S.inters.indexOf(o):S.itens.indexOf(o),b=(isI?'inters.':'itens.')+ix+'.';
  const F=(l,h)=>'<label class="ef"><span>'+l+'</span>'+h+'</label>',pos=[['D','Direito'],['E','Esquerdo']];
  let ti='',g='',extra='';
- if(isI){ti='Interseção';g=F('Nome',eTxt(b+'nome',o.nome))+F('Tipo',eSel(b+'tipo',o.tipo,Object.keys(ITYPES).map(k=>[k,ITYPES[k].n]),1))+F('Via A (m)',eNum(b+'wA',o.wA))+F('Via B (m)',eNum(b+'wB',o.wB))+F('Raio (m)',eNum(b+'raio',o.raio))+F('Giro (°)',eNum(b+'rot',o.rot))+F('Seção',eSel(b+'sec',o.sec,S.secoes.map(s=>[s.id,s.nome])))+F('Entrada transv. (m)',eNum(b+'lenB',o.lenB,1,'0'))+F('Adic. (m²)',eNum(b+'ad',o.ad));extra='<div class="note">Área: '+nf(interA(o))+' m². Arraste o ponto para mover.</div>'}
+ if(isI&&o.mdl==='leg'){ti='Entrada de rua / interseção';g=F('Nome da rua transversal',eTxt(b+'nome',o.nome))+F('Largura da rua (m)',eNum(b+'wB',o.wB))+F('Raio de concordância (m)',eNum(b+'raio',o.raio))+F('Ângulo com o eixo (°)',eNum(b+'psi',o.psi))+F('Comprimento da entrada (m)',eNum(b+'lenB',o.lenB))+F('Largura da via principal (m)',eNum(b+'wA',o.wA))+F('Seção',eSel(b+'sec',o.sec,S.secoes.map(s=>[s.id,s.nome])))+F('Adic. (m²)',eNum(b+'ad',o.ad));extra='<div class="note">Área da entrada: <b>'+nf(interA(o))+'</b> m². Ângulo 90° = perpendicular; negativo = outro lado da via. Arraste o ponto para deslizar ao longo do eixo.</div>'}
+  else if(isI){ti='Interseção';g=F('Nome',eTxt(b+'nome',o.nome))+F('Tipo',eSel(b+'tipo',o.tipo,Object.keys(ITYPES).map(k=>[k,ITYPES[k].n]),1))+F('Via A (m)',eNum(b+'wA',o.wA))+F('Via B (m)',eNum(b+'wB',o.wB))+F('Raio (m)',eNum(b+'raio',o.raio))+F('Giro (°)',eNum(b+'rot',o.rot))+F('Seção',eSel(b+'sec',o.sec,S.secoes.map(s=>[s.id,s.nome])))+F('Entrada transv. (m)',eNum(b+'lenB',o.lenB,1,'0'))+F('Adic. (m²)',eNum(b+'ad',o.ad));extra='<div class="note">Área: '+nf(interA(o))+' m². Arraste o ponto para mover.</div>'}
  else{
   const tr=F('Trecho',eSel(b+'t',o.t,TO()));
   if(o.k==='sv'){ti='Placa vertical';g='<label class="ef" style="grid-column:1/-1"><span>Código (catálogo ou manual)</span><input data-p="'+b+'cod" data-t="s" data-re="1" list="svcodes" value="'+esc(o.cod)+'"></label>'+F('Descrição',eTxt(b+'desc',o.desc))+F('Dimensão',eTxt(b+'dim',o.dim))+F('Forma',eSel(b+'f',o.f,[['circ','Circular'],['oct','Octogonal'],['tri','Triangular'],['quad','Losango'],['quadObras','Losango obras'],['quadSem','Losango semáforo'],['cruz','Losango cruz'],['ret','Retangular']],1))+F('Qtd',eNum(b+'q',o.q))+tr+F('Posição (m)',eNum(b+'d',o.d))+F('Lado',eSel(b+'lado',o.lado,pos))+F('Afast. do eixo (m)',eNum(b+'off',o.off,1,'auto'))+F('Suportes',eNum(b+'sup',o.sup,1,o.q||1,1));
@@ -1403,6 +1471,7 @@ function elPanel(){
   else if(o.k==='sh'){const k=SHK[o.sub]||SHK.outro;ti='Sinalização horizontal';g=tr+F('Marca',eSel(b+'sub',o.sub,Object.keys(SHK).map(x=>[x,SHK[x].n]),1))+(o.sub==='outro'?F('Código',eTxt(b+'cod',o.cod))+F('Descrição',eTxt(b+'desc',o.desc))+F('Unidade',eSel(b+'un',o.un||'m',[['m','m'],['m²','m²'],['un','un']],1))+F('Qtd',eNum(b+'q',o.q)):F('Estaca inicial (m)',eNum(b+'d1',o.d1))+(k.across?'':F('Estaca final (m)',eNum(b+'d2',o.d2,1,'fim')))+F('Ext. (m)',eNum(b+'ext',o.ext,1,'auto'))+F('Larg. (m)',eNum(b+'lw',o.lw,1,k.lw))+F('Linhas',eNum(b+'nl',o.nl,1,k.nl))+F('% pintado',eNum(b+'pct',o.pct,1,k.pct))+F('Qtd',eNum(b+'q',o.q)));extra='<div class="note">Arraste os pontos verdes para ajustar início/fim. Área: <b data-d="x:'+o.id+':area"></b></div>'}
   else if(o.k==='la'){ti="Linha d'água";g=tr+F('Estaca inicial (m)',eNum(b+'d1',o.d1))+F('Estaca final (m)',eNum(b+'d2',o.d2,1,'fim'))+F('Lados',eSel(b+'lados',o.lados,[['1','1 lado'],['2','2 lados']]))+F('Larg. (m)',eNum(b+'w',o.w))+F('Esp. (cm)',eNum(b+'esp',o.esp));extra='<div class="note">Concreto: <b data-d="x:'+o.id+':vol"></b> m³ · Fôrma: <b data-d="x:'+o.id+':forma"></b> m²</div>'}
   else if(o.k==='dp'){ti='Depressão';g=tr+F('Posição (m)',eNum(b+'d',o.d))+F('Compr. (m)',eNum(b+'comp',o.comp))+F('Larg. (m)',eNum(b+'lg',o.lg))+F('Prof. (cm)',eNum(b+'prof',o.prof))+F('Qtd',eNum(b+'q',o.q));extra='<div class="note">Volume: <b data-d="x:'+o.id+':vol"></b> m³</div>'}
+  else if(o.k==='lb'){ti='Lombada (ondulação transversal)';g=tr+F('Posição (m)',eNum(b+'d',o.d))+F('Tipo',eSel(b+'tipo',o.tipo,[['A','A — 30 km/h'],['B','B — 20 km/h']]))+F('Larg. (m)',eNum(b+'larg',o.larg,1,'via'))+F('Compr. (m)',eNum(b+'comp',o.comp,1,'padrão'))+F('Altura (cm)',eNum(b+'h',o.h,1,'padrão'))+F('Qtd',eNum(b+'q',o.q))+F('Material',eSel(b+'mat',o.mat,[['cbuq','CBUQ'],['conc','Concreto']]));extra='<div class="note">Volume: <b data-d="x:'+o.id+':vol"></b> m³</div><div class="row" style="margin:6px 0"><button class="b sm" data-act="lb-placas" data-id="'+o.id+'">Lançar placas A-18 + R-19</button></div>'}
   else if(o.k==='pe'){ti='Passagem elevada';g=tr+F('Posição (m)',eNum(b+'d',o.d))+F('Tipo',eTxt(b+'tipo',o.tipo))+F('Larg. (m)',eNum(b+'larg',o.larg,1,'via'))+F('Platô (m)',eNum(b+'plato',o.plato))+F('Altura (cm)',eNum(b+'h',o.h))+F('Inclin. (%)',eNum(b+'incl',o.incl))+F('Qtd',eNum(b+'q',o.q))+F('Material',eSel(b+'mat',o.mat,[['cbuq','CBUQ'],['conc','Concreto']]));extra='<div class="note">Volume: <b data-d="x:'+o.id+':vol"></b> m³</div>'}
  }
  p.innerHTML='<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>'+ti+'</b><button class="b sm x" data-act="el-x">Fechar ×</button></div><div class="grid2">'+g+'</div>'+extra+'<div class="acts" style="margin-top:8px"><button class="b sm x" data-act="el-dup">Duplicar</button><button class="b sm x d" data-act="el-del">Excluir</button></div>';
@@ -1423,7 +1492,7 @@ function invertTrecho(t){
  t.pts.reverse();
  S.itens.forEach(o=>{if(o.t!==t.id)return;
   if(o.k==='sv'){o.d=f(o.d);o.lado=o.lado==='E'?'D':'E'}
-  else if(o.k==='dp'||o.k==='pe')o.d=f(o.d);
+  else if(o.k==='dp'||o.k==='pe'||o.k==='lb')o.d=f(o.d);
   else if(o.k==='la'||(o.k==='sh'&&o.sub!=='outro'&&!(SHK[o.sub]||{}).across)){const a=+o.d1||0,b=(+o.d2>0)?+o.d2:L,n1=f(b),n2=f(a);o.d1=n1;o.d2=(n2>=L-.01)?'':n2}
   else if(o.k==='sh')o.d1=f(o.d1)});
  save();paint();info();render();toast('Sentido de "'+t.nome+'" invertido (início agora no outro extremo)');
@@ -1503,6 +1572,7 @@ function elLabel(o,inter){
  else if(o.k==='sh'){const k=SHK[o.sub]||{};n=(o.sub==='outro'?(o.cod||'marca')+' '+(o.desc||''):k.n);e=o.d1}
  else if(o.k==='la'){n="Linha d'água";e=o.d1}
  else if(o.k==='dp')n='Depressão '+nf(o.comp)+'×'+nf(o.lg)+' m';
+ else if(o.k==='lb')n='Lombada tipo '+(o.tipo==='B'?'B (20 km/h)':'A (30 km/h)');
  else n=o.tipo||'Passagem elevada';
  return{n,s:KNOME[o.k]+' · '+tn+' · E '+est(e||0)+ge,k:o.k};
 }
@@ -1512,7 +1582,7 @@ function trayRender(force){
  const sig=JSON.stringify([S.itens,S.inters,MP.selEl,TRAY.f]);if(!force&&sig===TRAY.sig)return;TRAY.sig=sig;
  const all=[].concat(S.inters.map(o=>[o,1]),S.itens.map(o=>[o,0]));
  const cnt={};all.forEach(x=>{const k=x[1]?'inter':x[0].k;cnt[k]=(cnt[k]||0)+1});
- const chips=[['*','Todos',all.length]].concat(['sv','sh','inter','la','dp','pe'].map(k=>[k,KNOME[k],cnt[k]||0])).filter(c=>c[2]||c[0]==='*');
+ const chips=[['*','Todos',all.length]].concat(['sv','sh','inter','la','dp','pe','lb'].map(k=>[k,KNOME[k],cnt[k]||0])).filter(c=>c[2]||c[0]==='*');
  const rows=all.filter(x=>TRAY.f==='*'||(x[1]?'inter':x[0].k)===TRAY.f).map(x=>{const o=x[0],L=elLabel(o,x[1]),sel=MP.selEl&&MP.selEl.id===o.id,col=x[1]?'#ffc107':KCOL[o.k];
   return '<div class="tr'+(sel?' sel':'')+'" data-act="tr-sel" data-id="'+o.id+'" data-in="'+x[1]+'">'+((!x[1]&&o.k==='sv'&&SVI[o.cod])?plImg(o.cod,30,o.f):'<i style="background:'+col+'"></i>')+'<span><b>'+esc(L.n)+'</b><br><small>'+esc(L.s)+'</small></span><button class="b sm x" data-act="tr-ed" data-id="'+o.id+'" data-in="'+x[1]+'" title="Editar">✎</button><button class="b sm x d" data-act="tr-del" data-id="'+o.id+'" data-in="'+x[1]+'" title="Excluir">✕</button></div>'}).join('');
  el.innerHTML='<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Elementos na via ('+all.length+')</b><button class="b sm x" data-act="tr-x">Ocultar ×</button></div><div class="row" style="gap:4px;margin-bottom:6px">'+chips.map(c=>'<button class="b sm'+(TRAY.f===c[0]?' on':'')+'" data-act="tr-f" data-k="'+c[0]+'">'+c[1]+' '+c[2]+'</button>').join('')+'</div>'+(rows||'<p class="note">Nenhum elemento ainda. Use “Inserir no mapa” ou a aba Elementos da via.</p>');
@@ -1522,6 +1592,9 @@ function trFocus(sel){MP.selEl=sel;const o=selObj();if(!o)return;if(o.t&&TRC(o.t
  const h=elHandles(o)[0];if(h){const s=toS(h.ll[0],h.ll[1]);if(s[0]<0||s[1]<0||s[0]>MP.W||s[1]>MP.H){MP.lat=h.ll[0];MP.lng=h.ll[1]}}
  paint();info()}
 Object.assign(ACT,{
+ 'lb-placas'(i,j,a){const o=S.itens.find(v=>v.id===a.dataset.id);if(!o)return;const B=o.tipo==='B',d=Math.max(0,r2((+o.d||0)-20));
+  [['A-18',''],['R-19','Velocidade máxima permitida '+(B?'20':'30')+' km/h']].forEach(x=>{const c=svFind(x[0]);if(c)newItem('sv',{t:o.t,d,lado:'D',reg:c[0],cod:c[1],desc:x[1]||c[2],f:c[4],dim:dimTxt(c[4])})});
+  save();render();if(TAB==='mapa'){paint();info()}toast('Placas A-18 e R-19 lançadas 20 m antes da lombada (ajuste a posição se necessário)')},
  'tr-sel'(i,j,a){trFocus(trFind(a))},
  'tr-ed'(i,j,a){trFocus(trFind(a));MP.mode='pan';elPanel()},
  'tr-del'(i,j,a){const s=trFind(a);MP.selEl=s;ACT['el-del']()},
