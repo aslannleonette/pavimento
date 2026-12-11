@@ -193,13 +193,13 @@ aside .sh{display:none}
  #app{display:block}main{overflow:visible}
  .tab{display:none!important}#tab-mem{display:block!important;padding:0}
  body.prn #tab-mem{display:none!important}body.prn #tab-prancha{display:block!important;padding:0}
- #tab-prancha .card,#tab-prancha h2{display:none!important}#pr-view{overflow:visible!important;max-height:none!important;background:none!important;padding:0!important;margin:0!important}#pr-tabs,#pr-ctl{display:none!important}.psw{width:auto!important;outline:none!important;margin:0!important;padding:0!important;border:0!important;page-break-after:always;break-after:page;overflow:hidden}.psw:last-child{page-break-after:auto;break-after:auto}.psheet{width:var(--w)!important;height:var(--h)!important;max-width:none!important;display:block}
+ #tab-prancha .card,#tab-prancha h2{display:none!important}#pr-view,#pr-tabs{display:none!important}#pr-print{display:block!important}.psw{width:auto!important;outline:none!important;margin:0!important;padding:0!important;border:0!important;page-break-after:always;break-after:page;overflow:hidden}.psw:last-child{page-break-after:auto;break-after:auto}.psheet{width:var(--w)!important;height:var(--h)!important;max-width:none!important;display:block}
  .paper{max-width:none}.paper .page{border:0;padding:0;margin:0;page-break-after:always}
  .paper .page:last-child{page-break-after:auto}
  .paper table{page-break-inside:auto}.paper tr{page-break-inside:avoid}
  .paper th,.paper td.l,.paper tr.sub td,.paper tr.tot td,.paper tr.alt td,.paper h4{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-#pr-view{overflow:auto;max-height:78vh;background:#777;padding:8px;margin-top:8px}.psw{display:block;margin:0 auto 14px;background:#fff}.psw.sel{outline:3px solid #2E75B6;cursor:grab}.psheet{width:100%;height:auto;display:block;user-select:none}
+#pr-view{overflow:auto;max-height:74vh;background:#777;padding:8px;margin-top:8px}#pr-print{display:none}#pr-tabs{display:flex;gap:2px;flex-wrap:wrap;background:#444;padding:4px 6px 0;border-top:2px solid #2E75B6}#pr-tabs button{border:0;background:#666;color:#eee;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer;border-radius:3px 3px 0 0}#pr-tabs button.on{background:#fff;color:#000;font-weight:bold}.psw{display:block;margin:0 auto 14px;background:#fff}.psw.sel{cursor:grab}.psheet{width:100%;height:auto;display:block;user-select:none}
 .pk{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pb{justify-content:flex-start!important;text-align:left!important;text-transform:none!important;font-weight:400!important;gap:8px!important;letter-spacing:0!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important}
 .pb span{flex:1;min-width:0;font-size:12px;line-height:1.25}
@@ -1701,7 +1701,7 @@ const PAP={A1:[841,594],A2:[594,420],A3:[420,297]};
 const PRSC=[100,200,250,500,750,1000,1500,2000,2500,5000,10000,20000];
 const PLC={EIXO:'#c00000',PISTA:'#000',ESTACAS:'#00802b',TEXTO:'#000',INTERSECOES:'#0033cc',SH_AMARELA:'#c99a00',SH_BRANCA:'#666',PLACAS_R:'#c00000',PLACAS_A:'#c99a00',PLACAS_MANUAL:'#777',PLACAS_CHAMADA:'#a02020',LOMBADAS:'#b35a00',LINHA_DAGUA:'#008c8c',DEPRESSOES:'#e07800',PASSAGEM_ELEVADA:'#a000a0'};
 const PLN={TEXTO:'Textos e identificações',PLACAS_CHAMADA:'Chamada das placas (código, descrição, estaca)',EIXO:'Eixo da via',PISTA:'Bordo da pista',ESTACAS:'Estaqueamento (a cada 20 m)',INTERSECOES:'Entradas de ruas / interseções',SH_AMARELA:'Sinalização horizontal amarela',SH_BRANCA:'Sinalização horizontal branca',PLACAS_R:'Placas de regulamentação',PLACAS_A:'Placas de advertência',PLACAS_MANUAL:'Outras placas',LOMBADAS:'Lombadas',LINHA_DAGUA:'Linha d\'água (concreto)',DEPRESSOES:'Rebaixamentos / depressões',PASSAGEM_ELEVADA:'Faixa de travessia elevada'};
-let PRN={fmt:'A1',stamp:'auto',chm:'quebra',grade:true,hach:true,mapa:false,layer:'sat',clar:55,zoom:1,sel:0,specs:[],PR:null,R:null,sig:''};
+let PRN={fmt:'A1',stamp:'auto',def:{chm:'quebra',grade:true,hach:true,mapa:false,layer:'sat',clar:55},zoom:1,sel:0,specs:[],PR:null,R:null,sig:''};
 function prWrap(s,n){const w=String(s||'').split(/\s+/),o=[];let l='';w.forEach(x=>{if((l+' '+x).trim().length>n&&l){o.push(l);l=x}else l=(l+' '+x).trim()});if(l)o.push(l);return o}
 function prXY(PR){let a=1e18,b=1e18,c=-1e18,d=-1e18;PR.forEach(p=>{if(p.k==='fill')return;p.pts.forEach(q=>{a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[1]);d=Math.max(d,q[1])})});return[a,b,c,d]}
 const prHz=()=>PRN.stamp==='h'||(PRN.stamp==='auto'&&PRN.fmt==='A3');
@@ -1785,7 +1785,7 @@ function prGrid(win,F,k){
  for(let n=n0;n<=n1;n+=sp){const c=clip(M.T([e0,n]),M.T([e1,n]));if(!c)continue;s+='<line x1="'+c[0][0].toFixed(2)+'" y1="'+c[0][1].toFixed(2)+'" x2="'+c[1][0].toFixed(2)+'" y2="'+c[1][1].toFixed(2)+'"/>';const q=c[0][0]<c[1][0]?c[0]:c[1];s+='<text stroke="none" x="'+(q[0]+.8*k).toFixed(2)+'" y="'+(q[1]-.8*k).toFixed(2)+'" font-size="'+fz+'">N '+nf0(n)+'</text>'}
  return s+'</g>'}
 function utmInv(E,N,zn,ref){let la=ref[0],ln=ref[1];for(let i=0;i<6;i++){const p=utm(la,ln,zn);la+=(N-p[1])/111320;ln+=(E-p[0])/(111320*Math.cos(la*Math.PI/180))}return[la,ln]}
-function prTiles(win,k,zn,ref){
+function prTiles(win,k,zn,ref,OP){
  const M=prMk(win),{ox,oy,aw,ah,S}=win,cs=[[ox-aw/2,oy-ah/2],[ox+aw/2,oy-ah/2],[ox-aw/2,oy+ah/2],[ox+aw/2,oy+ah/2]].map(c=>{const w=M.I(c[0],c[1]);return utmInv(w[0],w[1],zn,ref)});
  const la0=Math.min(...cs.map(c=>c[0])),la1=Math.max(...cs.map(c=>c[0])),lo0=Math.min(...cs.map(c=>c[1])),lo1=Math.max(...cs.map(c=>c[1])),lam=(la0+la1)/2;
  const mpp=S*0.00017;let z=Math.min(19,Math.max(10,Math.ceil(Math.log2(156543*Math.cos(lam*Math.PI/180)/mpp))));
@@ -1796,11 +1796,11 @@ function prTiles(win,k,zn,ref){
  for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){
   const A=utm(...ll(x,y),zn),B=utm(...ll(x+1,y),zn),C=utm(...ll(x,y+1),zn),ae=(B[0]-A[0])/256,an=(B[1]-A[1])/256,ce=(C[0]-A[0])/256,cn=(C[1]-A[1])/256;
   const a=M.f*(M.ux*ae+M.uy*an),b=-M.f*(M.vx*ae+M.vy*an),c=M.f*(M.ux*ce+M.uy*cn),d=-M.f*(M.vx*ce+M.vy*cn),e=win.ox+M.f*(M.ux*(A[0]-win.cx)+M.uy*(A[1]-win.cy)),f=win.oy-M.f*(M.vx*(A[0]-win.cx)+M.vy*(A[1]-win.cy));
-  const url=PRN.layer==='osm'?'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
+  const url=OP.layer==='osm'?'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
   s+='<image href="'+url+'" width="256.6" height="256.6" transform="matrix('+[a,b,c,d,e,f].map(v=>v.toFixed(5)).join(' ')+')"/>'}
- return s+'<rect x="'+(ox-aw/2)+'" y="'+(oy-ah/2)+'" width="'+aw+'" height="'+ah+'" fill="#fff" opacity="'+(PRN.clar/100)+'"/>'}
+ return s+'<rect x="'+(ox-aw/2)+'" y="'+(oy-ah/2)+'" width="'+aw+'" height="'+ah+'" fill="#fff" opacity="'+(OP.clar/100)+'"/>'}
 /* desenha as primitivas do DXF numa janela */
-function prDraw(PR,win,k){
+function prDraw(PR,win,k,OP){
  const M=prMk(win),{T}=M,{ox,oy,aw,ah,S,th}=win,f=M.f;
  const inw=p=>{const q=T(p);return q[0]>=ox-aw/2-8&&q[0]<=ox+aw/2+8&&q[1]>=oy-ah/2-8&&q[1]<=oy+ah/2+8};
  const F2=n=>n.toFixed(2);let s='',fills='',used=new Set(),calls=[];
@@ -1809,9 +1809,9 @@ function prDraw(PR,win,k){
  PR.forEach(p=>{
   if(p.k==='tx'&&/^LEONETTE CBUQ/.test(p.s))return;
   const c=PLC[p.ly]||'#000',w=(sw[p.ly]||.25)*k;
-  if(p.k==='fill'){if(!PRN.hach)return;const q=p.pts.map(T);if(!hit(q))return;fills+='<polygon points="'+q.map(a=>F2(a[0])+','+F2(a[1])).join(' ')+'" fill="url(#hv)" stroke="none"/>';used.add('HACH');return}
+  if(p.k==='fill'){if(!OP.hach)return;const q=p.pts.map(T);if(!hit(q))return;fills+='<polygon points="'+q.map(a=>F2(a[0])+','+F2(a[1])).join(' ')+'" fill="url(#hv)" stroke="none"/>';used.add('HACH');return}
   if(p.k==='pl'||p.k==='ln'){
-   if(p.ly==='PLACAS_CHAMADA'&&(p.ul||PRN.chm==='num'))return;
+   if(p.ly==='PLACAS_CHAMADA'&&(p.ul||OP.chm==='num'))return;
    let q=p.pts.map(T);if(!hit(q))return;
    if(p.ly==='ESTACAS'&&p.k==='ln'){const a=q[0],b=q[1],L=Math.hypot(a[0]-b[0],a[1]-b[1])||1,tl=Math.max(2.2*k,1.6*f);if(L>tl)q=[[b[0]+(a[0]-b[0])*tl/L,b[1]+(a[1]-b[1])*tl/L],b]}
    used.add(p.ly);
@@ -1819,7 +1819,7 @@ function prDraw(PR,win,k){
   }else if(p.k==='ci'){if(!inw(p.pts[0]))return;used.add(p.ly);const q=T(p.pts[0]);s+='<circle cx="'+F2(q[0])+'" cy="'+F2(q[1])+'" r="'+F2(p.r*f)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>'}
   else if(p.k==='tx'&&p.call){
    if(!inw(p.call.c))return;used.add('PLACAS_CHAMADA');
-   if(PRN.chm==='num'){const qc=T(p.call.c),vx=p.call.nn[0]*M.ux+p.call.nn[1]*M.uy,vy=-(p.call.nn[0]*M.vx+p.call.nn[1]*M.vy),rr=Math.max(p.call.R*f,1.6*k)+2.6*k,px=qc[0]+vx*rr,py=qc[1]+vy*rr;
+   if(OP.chm==='num'){const qc=T(p.call.c),vx=p.call.nn[0]*M.ux+p.call.nn[1]*M.uy,vy=-(p.call.nn[0]*M.vx+p.call.nn[1]*M.vy),rr=Math.max(p.call.R*f,1.6*k)+2.6*k,px=qc[0]+vx*rr,py=qc[1]+vy*rr;
     s+='<circle cx="'+F2(px)+'" cy="'+F2(py)+'" r="'+2.1*k+'" fill="#fff" stroke="#a02020" stroke-width="'+.25*k+'"/><text x="'+F2(px)+'" y="'+F2(py+.8*k)+'" font-size="'+2.3*k+'" font-weight="bold" text-anchor="middle" fill="#a02020" font-family="Arial,Helvetica,sans-serif">'+p.call.n+'</text>';calls.push([p.call.n,p.call.txt]);return}
    const q1=T(p.call.P1),q2=T(p.call.P2),an=q2[0]<q1[0]?'end':'start',L=prWrap(p.call.txt,28),fz=2.5*k,lh=fz*1.18;
    s+='<text font-size="'+F2(fz)+'" fill="'+c+'" text-anchor="'+an+'" font-family="Arial,Helvetica,sans-serif">'+L.map((l,i)=>'<tspan x="'+F2(q1[0]+(an==='end'?-.6*k:.6*k))+'" y="'+F2(q1[1]-.6*k-(L.length-1-i)*lh)+'">'+esc(l)+'</tspan>').join('')+'</text>';
@@ -1839,7 +1839,7 @@ async function prBuild(){
  const PR=R.PR.filter(p=>!(p.k==='tx'&&/^LEONETTE CBUQ/.test(p.s)));PR.filter(p=>p.call).forEach((p,i)=>p.call.n=i+1);
  const aw=F.dx1-F.dx0,ah=F.dy1-F.dy0,specs=[];
  {const [a,b,c,d]=prXY(PR),w=c-a+30,h=d-b+30,S0=PRSC.find(v=>Math.max(w/(aw*v/1000),h/(ah*v/1000))<=1)||PRSC[PRSC.length-1];
-  specs.push({kind:'plan',titulo:'PLANTA GERAL',sub:'Sistema UTM zona '+R.zn+(R.first[0]<0?'S':'N')+' — SIRGAS 2000 / WGS84',win:{cx:(a+c)/2,cy:(b+d)/2,th:0,S:S0},ov:{},geral:true})}
+  specs.push({kind:'plan',titulo:'PLANTA GERAL',sub:'Sistema UTM zona '+R.zn+(R.first[0]<0?'S':'N')+' — SIRGAS 2000 / WGS84',win:{cx:(a+c)/2,cy:(b+d)/2,th:0,S:S0},ov:{},op:Object.assign({},PRN.def),geral:true})}
  for(const t of S.trechos){
   if(!t.pts||t.pts.length<2)continue;
   const P=t.pts.map(R.U),th=Math.round(Math.atan2(P[P.length-1][1]-P[0][1],P[P.length-1][0]-P[0][0])*1800/Math.PI)/10,tr=th*Math.PI/180,ux=Math.cos(tr),uy=Math.sin(tr),vx=-uy,vy=ux;
@@ -1849,7 +1849,7 @@ async function prBuild(){
   let S0=500,nw;for(const s of [500,1000,2000,2500,5000,10000]){S0=s;nw=Math.max(1,Math.ceil((u1-u0)/(aw*s/1000-12)));if((v1-v0)<=ah*s/1000&&nw<=8)break}
   const wm=aw*S0/1000-12;
   for(let i=0;i<nw;i++){const uc=u0+i*wm+(wm+12)/2,vc=(v0+v1)/2;
-   specs.push({kind:'plan',titulo:'PLANTA — '+t.nome.toUpperCase(),sub:'Trecho '+(S.trechos.indexOf(t)+1)+(nw>1?' — parte '+(i+1)+'/'+nw:'')+' · '+nf(t.comp)+' m',win:{cx:cx0+uc*ux+vc*vx,cy:cy0+uc*uy+vc*vy,th,S:S0},ov:{}})}
+   specs.push({kind:'plan',titulo:'PLANTA — '+t.nome.toUpperCase(),sub:'Trecho '+(S.trechos.indexOf(t)+1)+(nw>1?' — parte '+(i+1)+'/'+nw:'')+' · '+nf(t.comp)+' m',win:{cx:cx0+uc*ux+vc*vx,cy:cy0+uc*uy+vc*vy,th,S:S0},ov:{},op:Object.assign({},PRN.def)})}
  }
  specs.push({kind:'sec',titulo:'SEÇÕES-TIPO ADOTADAS',sub:'Cortes transversais — sem escala'});
  specs.push({kind:'det',titulo:'DETALHAMENTO DOS ELEMENTOS',sub:'Detalhes construtivos e de sinalização horizontal'});
@@ -1877,11 +1877,11 @@ function prSheet(i){
  let body='',leg=[],esc0='S/ ESCALA',sub=sp.sub,over='';
  if(sp.kind==='plan'){
   const e=prEff(sp),win={cx:e.cx,cy:e.cy,th:e.th,S:e.S,ox:(F.dx0+F.dx1)/2,oy:(F.dy0+F.dy1)/2,aw,ah};
-  const r=prDraw(PR,win,k);leg=[...r.used];esc0='1:'+e.S;
+  const OP=sp.op,r=prDraw(PR,win,k,OP);leg=[...r.used];esc0='1:'+e.S;
   if(!sp.geral)sub=sub+' · giro '+(Math.round(e.th*10)/10)+'° em relação ao Leste';
   let g='<g id="dg'+i+'">';
-  if(PRN.mapa)g+=prTiles(win,k,R.zn,R.first);
-  if(PRN.grade)g+=prGrid(win,F,k);
+  if(OP.mapa)g+=prTiles(win,k,R.zn,R.first,OP);
+  if(OP.grade)g+=prGrid(win,F,k);
   g+=r.svg+'</g>';
   body='<g clip-path="url(#cl)">'+g+'</g><rect x="'+F.dx0+'" y="'+F.dy0+'" width="'+aw+'" height="'+ah+'" fill="none" stroke="#000" stroke-width="'+.25*k+'"/>';
   over+=prNorth(F.dx0+12*k,F.dy0+16*k,7*k,e.th);
@@ -1889,7 +1889,7 @@ function prSheet(i){
   // legenda sobre o desenho (carimbo horizontal) + tabela de placas numeradas
   let ry=F.dy0+3*k;const rx=F.dx1-84*k;
   if(hz){const L=prLegend(rx+3*k,ry+6*k,leg,k,F.dy1,true);over+='<rect x="'+rx+'" y="'+ry+'" width="'+81*k+'" height="'+(L.y-ry+2*k)+'" fill="#fff" fill-opacity=".92" stroke="#000" stroke-width="'+.25*k+'"/>'+L.s;ry=L.y+6*k}
-  if(PRN.chm==='num'&&r.calls.length){const rows=[];r.calls.sort((a,b)=>a[0]-b[0]).forEach(c=>prWrap(c[1],40).forEach((l,j)=>rows.push([j?'':c[0],l])));const bh=rows.length*3.3*k+8*k;
+  if(OP.chm==='num'&&r.calls.length){const rows=[];r.calls.sort((a,b)=>a[0]-b[0]).forEach(c=>prWrap(c[1],40).forEach((l,j)=>rows.push([j?'':c[0],l])));const bh=rows.length*3.3*k+8*k;
    over+='<rect x="'+rx+'" y="'+ry+'" width="'+81*k+'" height="'+bh+'" fill="#fff" fill-opacity=".92" stroke="#000" stroke-width="'+.25*k+'"/><text x="'+(rx+3*k)+'" y="'+(ry+5*k)+'" font-size="'+3*k+'" font-weight="bold">PLACAS</text>'+rows.map((q,j)=>'<text x="'+(rx+3*k)+'" y="'+(ry+9.5*k+j*3.3*k)+'" font-size="'+2.4*k+'" font-weight="bold" fill="#a02020">'+q[0]+'</text><text x="'+(rx+9*k)+'" y="'+(ry+9.5*k+j*3.3*k)+'" font-size="'+2.4*k+'">'+esc(q[1])+'</text>').join('')}
   if(sp.geral){const rows=compute().rows,C=compute();let qy=F.dy1-3*k-(rows.length+2)*5*k,qx=F.dx0+3*k;const cw=[52,22,20,26,26];
    over+='<g><rect x="'+qx+'" y="'+qy+'" width="'+cw.reduce((x,y)=>x+y,0)*k+'" height="'+(rows.length+2)*5*k+'" fill="#fff" fill-opacity=".95" stroke="#000" stroke-width="'+.3*k+'"/>';
@@ -1899,50 +1899,52 @@ function prSheet(i){
  }else if(sp.kind==='sec')body=prSecBody(F,k,aw,ah);else body=prDetBody(F,k,aw,ah);
  const blk=hz?prBlockH(F,k,o,{titulo:sp.titulo,sub,esc:esc0,data:hoje,folha:(i+1)+' / '+N}):prBlock(F,k,o,{titulo:sp.titulo,sub,esc:esc0,data:hoje,folha:(i+1)+' / '+N,leg:hz?[]:leg});
  return '<svg class="psheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" style="--w:'+W+'mm;--h:'+H+'mm" font-family="Arial,Helvetica,sans-serif"><defs><clipPath id="cl"><rect x="'+F.dx0+'" y="'+F.dy0+'" width="'+aw+'" height="'+ah+'"/></clipPath><pattern id="hv" patternUnits="userSpaceOnUse" width="'+1.7*k+'" height="'+1.7*k+'" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="'+1.7*k+'" stroke="#9a9a9a" stroke-width="'+.14*k+'"/></pattern></defs><rect width="'+W+'" height="'+H+'" fill="#fff"/><rect x="'+F.fx0+'" y="'+F.fy0+'" width="'+(F.fx1-F.fx0)+'" height="'+(F.fy1-F.fy0)+'" fill="none" stroke="#000" stroke-width="'+.7*k+'"/>'+body+over+blk+'</svg>'}
-function prShowAll(){const v=document.getElementById('pr-view');if(!v)return;v.innerHTML=PRN.specs.map((s,i)=>'<div class="psw'+(i===PRN.sel?' sel':'')+'" data-i="'+i+'" style="width:'+PRN.zoom*100+'%">'+prSheet(i)+'</div>').join('');prCtl()}
-function prOne(i){const el=document.querySelector('.psw[data-i="'+i+'"]');if(el)el.innerHTML=prSheet(i);prCtl()}
-function prCtl(){const sp=PRN.specs[PRN.sel],c=document.getElementById('pr-ctl');if(!c||!sp)return;
- document.querySelectorAll('.psw').forEach(e=>e.classList.toggle('sel',+e.dataset.i===PRN.sel));
+function prShowAll(){const v=document.getElementById('pr-view');if(!v||!PRN.specs.length)return;if(PRN.sel>=PRN.specs.length)PRN.sel=0;v.innerHTML='<div class="psw sel" data-i="'+PRN.sel+'" style="width:'+PRN.zoom*100+'%">'+prSheet(PRN.sel)+'</div>';prCtl()}
+function prOne(i){prShowAll()}
+function prCtl(){const sp=PRN.specs[PRN.sel];if(!sp)return;const g=id=>document.getElementById(id);
  document.querySelectorAll('#pr-tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.i===PRN.sel));
- const pl=sp.kind==='plan',e=pl?prEff(sp):null;c.style.display=pl?'':'none';
- if(pl){document.getElementById('pr-S').value=e.S;document.getElementById('pr-th').value=Math.round(e.th*10)/10}}
-function prSetOv(p){const sp=PRN.specs[PRN.sel];if(!sp||sp.kind!=='plan')return;sp.ov=Object.assign(sp.ov||{},p);prOne(PRN.sel)}
+ const pl=sp.kind==='plan';g('pr-ctl').style.display=pl?'':'none';g('pr-opt').style.display=pl?'':'none';g('pr-nopl').style.display=pl?'none':'';
+ if(pl){const e=prEff(sp),op=sp.op;g('pr-S').value=e.S;g('pr-th').value=Math.round(e.th*10)/10;g('pr-chm').value=op.chm;g('pr-grade').checked=op.grade;g('pr-hach').checked=op.hach;g('pr-mapa').checked=op.mapa;g('pr-layer').value=op.layer;g('pr-clar').value=op.clar;g('pr-clv').textContent=op.clar+'%'}
+ g('pr-ttl').textContent=(PRN.sel+1)+' / '+PRN.specs.length+' — '+sp.titulo}
+function prSetOv(p){const sp=PRN.specs[PRN.sel];if(!sp||sp.kind!=='plan')return;sp.ov=Object.assign(sp.ov||{},p);prShowAll()}
+function prSetOp(p,redo){const sp=PRN.specs[PRN.sel];if(!sp||sp.kind!=='plan')return;Object.assign(sp.op,p);if(redo!==false)prShowAll()}
+function prPrepPrint(){const c=document.getElementById('pr-print');if(!c||!PRN.specs.length)return;c.innerHTML=PRN.specs.map((s,i)=>'<div class="psw">'+prSheet(i)+'</div>').join('');document.body.classList.add('prn');pgSet()}
 function rPrancha(){
  const sg=prSigNow(),opt=(v,l,c)=>'<option value="'+v+'"'+(c===v?' selected':'')+'>'+l+'</option>';
- $('#tab-prancha').innerHTML='<h2>Pranchas para impressão (PDF)</h2><div class="card"><span class="note">Mesmo desenho do DXF, em folhas com carimbo da Prefeitura. Ajuste cada folha (escala, giro, posição) e use <b>Imprimir / salvar PDF</b> → “Salvar como PDF”, sem margens.</span>'+
+ $('#tab-prancha').innerHTML='<h2>Pranchas para impressão (PDF)</h2><div class="card"><span class="note">Mesmo desenho do DXF, uma folha por aba (como os layouts do AutoCAD). Cada folha tem seus próprios ajustes. <b>Imprimir / salvar PDF</b> imprime todas as folhas → “Salvar como PDF”, sem margens.</span>'+
  '<div class="row" style="margin-top:8px;gap:10px;align-items:center;flex-wrap:wrap"><label>Formato <select id="pr-fmt">'+opt('A1','A1 (841×594)',PRN.fmt)+opt('A2','A2 (594×420)',PRN.fmt)+opt('A3','A3 (420×297)',PRN.fmt)+'</select></label>'+
  '<label>Carimbo <select id="pr-stamp">'+opt('auto','Automático (A3 horizontal)',PRN.stamp)+opt('v','Lateral',PRN.stamp)+opt('h','Horizontal (rodapé)',PRN.stamp)+'</select></label>'+
- '<label>Chamadas das placas <select id="pr-chm">'+opt('quebra','Texto com quebra de linha',PRN.chm)+opt('num','Numeradas + legenda',PRN.chm)+'</select></label>'+
- '<label><input type="checkbox" id="pr-grade"'+(PRN.grade?' checked':'')+'> Grade de coordenadas</label><label><input type="checkbox" id="pr-hach"'+(PRN.hach?' checked':'')+'> Hachura da via</label>'+
- '<label><input type="checkbox" id="pr-mapa"'+(PRN.mapa?' checked':'')+'> Mapa de fundo</label><label>Fundo <select id="pr-layer">'+opt('sat','Satélite',PRN.layer)+opt('osm','Mapa',PRN.layer)+'</select></label><label>Clarear <input type="range" id="pr-clar" min="0" max="95" value="'+PRN.clar+'" style="width:110px"> <span id="pr-clv">'+PRN.clar+'%</span></label></div>'+
- '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="b p" data-act="pr-gerar">Regerar pranchas</button><button class="b" data-act="pr-print">Imprimir / salvar PDF</button><span style="margin-left:12px">Zoom da visualização</span><button class="b sm" id="pr-zm">−</button><input type="range" id="pr-zoom" min="40" max="400" value="'+Math.round(PRN.zoom*100)+'" style="width:140px"><button class="b sm" id="pr-zp">+</button><span id="pr-zv">'+Math.round(PRN.zoom*100)+'%</span></div>'+
- '<div id="pr-tabs" class="row" style="margin-top:8px;gap:4px;flex-wrap:wrap"></div>'+
- '<div id="pr-ctl" class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap"><b>Folha selecionada:</b> Escala 1:<input type="number" id="pr-S" min="50" max="50000" step="50" style="width:80px"><button class="b sm" id="pr-sm">−</button><button class="b sm" id="pr-sp">+</button> Giro <input type="number" id="pr-th" step="1" style="width:70px">°<button class="b sm" id="pr-gm">−5°</button><button class="b sm" id="pr-gp">+5°</button><button class="b sm" id="pr-g0">Norte ↑</button><button class="b sm" id="pr-ga">Alinhar ao eixo</button> Mover <button class="b sm" id="pr-mL">←</button><button class="b sm" id="pr-mU">↑</button><button class="b sm" id="pr-mD">↓</button><button class="b sm" id="pr-mR">→</button><button class="b sm" id="pr-rs">Restaurar</button><span class="note">Arraste o desenho com o mouse para posicionar. Ctrl + roda = zoom da visualização.</span></div></div><div id="pr-view"></div>';
+ '<button class="b p" data-act="pr-gerar">Regerar pranchas</button><button class="b" data-act="pr-print">Imprimir / salvar PDF (todas)</button><span style="margin-left:12px">Zoom</span><button class="b sm" id="pr-zm">−</button><input type="range" id="pr-zoom" min="40" max="400" value="'+Math.round(PRN.zoom*100)+'" style="width:140px"><button class="b sm" id="pr-zp">+</button><span id="pr-zv">'+Math.round(PRN.zoom*100)+'%</span></div>'+
+ '<h3 id="pr-ttl" style="margin:12px 0 4px"></h3><div id="pr-nopl" class="note" style="display:none">Esta folha não tem ajustes de desenho (conteúdo gerado do projeto).</div>'+
+ '<div id="pr-opt" class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><label>Chamadas das placas <select id="pr-chm">'+opt('quebra','Texto com quebra de linha','')+opt('num','Numeradas + legenda','')+'</select></label>'+
+ '<label><input type="checkbox" id="pr-grade"> Grade de coordenadas</label><label><input type="checkbox" id="pr-hach"> Hachura da via</label><label><input type="checkbox" id="pr-mapa"> Mapa de fundo</label><label>Fundo <select id="pr-layer">'+opt('sat','Satélite','')+opt('osm','Mapa','')+'</select></label><label>Clarear <input type="range" id="pr-clar" min="0" max="95" value="55" style="width:110px"> <span id="pr-clv"></span></label><button class="b sm" id="pr-all">Aplicar estes ajustes a todas as plantas</button></div>'+
+ '<div id="pr-ctl" class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">Escala 1:<input type="number" id="pr-S" min="20" max="50000" step="50" style="width:80px"><button class="b sm" id="pr-sm">−</button><button class="b sm" id="pr-sp">+</button> Giro <input type="number" id="pr-th" step="1" style="width:70px">°<button class="b sm" id="pr-gm">−5°</button><button class="b sm" id="pr-gp">+5°</button><button class="b sm" id="pr-g0">Norte ↑</button><button class="b sm" id="pr-ga">Alinhar ao eixo</button> Mover <button class="b sm" id="pr-mL">←</button><button class="b sm" id="pr-mU">↑</button><button class="b sm" id="pr-mD">↓</button><button class="b sm" id="pr-mR">→</button><button class="b sm" id="pr-rs">Restaurar folha</button><span class="note">Arraste o desenho com o mouse. Ctrl + roda = zoom.</span></div></div>'+
+ '<div id="pr-view"></div><div id="pr-tabs"></div><div id="pr-print"></div>';
  const g=id=>document.getElementById(id);
  const regen=()=>ACT['pr-gerar']();
  g('pr-fmt').onchange=e=>{PRN.fmt=e.target.value;regen()};g('pr-stamp').onchange=e=>{PRN.stamp=e.target.value;regen()};
- g('pr-chm').onchange=e=>{PRN.chm=e.target.value;prShowAll()};g('pr-grade').onchange=e=>{PRN.grade=e.target.checked;prShowAll()};g('pr-hach').onchange=e=>{PRN.hach=e.target.checked;prShowAll()};
- g('pr-mapa').onchange=e=>{PRN.mapa=e.target.checked;prShowAll()};g('pr-layer').onchange=e=>{PRN.layer=e.target.value;if(PRN.mapa)prShowAll()};
- g('pr-clar').oninput=e=>{PRN.clar=+e.target.value;g('pr-clv').textContent=PRN.clar+'%';document.querySelectorAll('.psheet rect[opacity]').forEach(r=>r.setAttribute('opacity',PRN.clar/100))};
- const setZ=z=>{PRN.zoom=Math.max(.4,Math.min(4,z));g('pr-zoom').value=Math.round(PRN.zoom*100);g('pr-zv').textContent=Math.round(PRN.zoom*100)+'%';document.querySelectorAll('.psw').forEach(e=>e.style.width=PRN.zoom*100+'%')};
+ g('pr-chm').onchange=e=>prSetOp({chm:e.target.value});g('pr-grade').onchange=e=>prSetOp({grade:e.target.checked});g('pr-hach').onchange=e=>prSetOp({hach:e.target.checked});
+ g('pr-mapa').onchange=e=>prSetOp({mapa:e.target.checked});g('pr-layer').onchange=e=>prSetOp({layer:e.target.value},PRN.specs[PRN.sel].op.mapa);
+ g('pr-clar').oninput=e=>{const v=+e.target.value;prSetOp({clar:v},false);g('pr-clv').textContent=v+'%';document.querySelectorAll('#pr-view .psheet rect[opacity]').forEach(r=>r.setAttribute('opacity',v/100))};
+ g('pr-all').onclick=()=>{const op=PRN.specs[PRN.sel].op;PRN.specs.forEach(s=>{if(s.kind==='plan')Object.assign(s.op,op)});PRN.def=Object.assign({},op);toast('Ajustes aplicados a todas as plantas')};
+ const setZ=z=>{PRN.zoom=Math.max(.4,Math.min(4,z));g('pr-zoom').value=Math.round(PRN.zoom*100);g('pr-zv').textContent=Math.round(PRN.zoom*100)+'%';document.querySelectorAll('#pr-view .psw').forEach(e=>e.style.width=PRN.zoom*100+'%')};
  g('pr-zoom').oninput=e=>setZ(e.target.value/100);g('pr-zm').onclick=()=>setZ(PRN.zoom-.2);g('pr-zp').onclick=()=>setZ(PRN.zoom+.2);
  const vw=g('pr-view');vw.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZ(PRN.zoom*(e.deltaY<0?1.12:1/1.12))}},{passive:false});
  const stdS=(S0,dir)=>{const a=PRSC.slice();return dir>0?(a.find(v=>v>S0)||S0):([...a].reverse().find(v=>v<S0)||S0)};
- g('pr-S').onchange=e=>prSetOv({S:Math.max(20,+e.target.value||500)});g('pr-sm').onclick=()=>{const sp=PRN.specs[PRN.sel];prSetOv({S:stdS(prEff(sp).S,-1)})};g('pr-sp').onclick=()=>{const sp=PRN.specs[PRN.sel];prSetOv({S:stdS(prEff(sp).S,1)})};
- g('pr-th').onchange=e=>prSetOv({th:+e.target.value||0});g('pr-gm').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th-5});g('pr-gp').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th+5});g('pr-g0').onclick=()=>prSetOv({th:0});g('pr-ga').onclick=()=>{const sp=PRN.specs[PRN.sel];prSetOv({th:sp.win.th})};
+ g('pr-S').onchange=e=>prSetOv({S:Math.max(20,+e.target.value||500)});g('pr-sm').onclick=()=>prSetOv({S:stdS(prEff(PRN.specs[PRN.sel]).S,-1)});g('pr-sp').onclick=()=>prSetOv({S:stdS(prEff(PRN.specs[PRN.sel]).S,1)});
+ g('pr-th').onchange=e=>prSetOv({th:+e.target.value||0});g('pr-gm').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th-5});g('pr-gp').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th+5});g('pr-g0').onclick=()=>prSetOv({th:0});g('pr-ga').onclick=()=>prSetOv({th:PRN.specs[PRN.sel].win.th});
  const mv=(du,dv)=>{const sp=PRN.specs[PRN.sel];if(!sp)return;const e=prEff(sp),st=e.S*0.12*(PAP[PRN.fmt][0]/841)*.8;prSetOv({du:(sp.ov.du||0)+du*st,dv:(sp.ov.dv||0)+dv*st})};
- g('pr-mL').onclick=()=>mv(-1,0);g('pr-mR').onclick=()=>mv(1,0);g('pr-mU').onclick=()=>mv(0,1);g('pr-mD').onclick=()=>mv(0,-1);g('pr-rs').onclick=()=>{const sp=PRN.specs[PRN.sel];if(sp){sp.ov={};prOne(PRN.sel)}};
- // arrastar para posicionar
+ g('pr-mL').onclick=()=>mv(-1,0);g('pr-mR').onclick=()=>mv(1,0);g('pr-mU').onclick=()=>mv(0,1);g('pr-mD').onclick=()=>mv(0,-1);g('pr-rs').onclick=()=>{const sp=PRN.specs[PRN.sel];if(sp){sp.ov={};prShowAll()}};
  let dr=null;
- vw.addEventListener('mousedown',e=>{const w=e.target.closest('.psw');if(!w)return;const i=+w.dataset.i;if(i!==PRN.sel){PRN.sel=i;prCtl()}const sp=PRN.specs[i];if(sp.kind!=='plan')return;const sv=w.querySelector('svg'),r=sv.getBoundingClientRect(),vbw=PAP[PRN.fmt][0];dr={i,x:e.clientX,y:e.clientY,m:vbw/r.width,g:sv.querySelector('#dg'+i)};e.preventDefault()});
+ vw.addEventListener('mousedown',e=>{const w=e.target.closest('.psw');if(!w)return;const i=PRN.sel,sp=PRN.specs[i];if(!sp||sp.kind!=='plan')return;const sv=w.querySelector('svg'),r=sv.getBoundingClientRect();dr={i,x:e.clientX,y:e.clientY,m:PAP[PRN.fmt][0]/r.width,g:sv.querySelector('#dg'+i)};e.preventDefault()});
  window.addEventListener('mousemove',e=>{if(!dr||!dr.g)return;dr.dx=(e.clientX-dr.x)*dr.m;dr.dy=(e.clientY-dr.y)*dr.m;dr.g.setAttribute('transform','translate('+dr.dx+' '+dr.dy+')')});
- window.addEventListener('mouseup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.dx&&!d.dy)return;const sp=PRN.specs[d.i],ov=sp.ov=sp.ov||{},e=prEff(sp),f=e.S/1000;ov.du=(ov.du||0)-d.dx*f;ov.dv=(ov.dv||0)+d.dy*f;prOne(d.i)});
+ window.addEventListener('mouseup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.dx&&!d.dy)return;const sp=PRN.specs[d.i],ov=sp.ov=sp.ov||{},e=prEff(sp),f=e.S/1000;ov.du=(ov.du||0)-d.dx*f;ov.dv=(ov.dv||0)+d.dy*f;prShowAll()});
  if(!PRN.specs.length||PRN.sig!==sg){regen();return}
  prTabs();prShowAll()}
-function prTabs(){const t=document.getElementById('pr-tabs');if(!t)return;t.innerHTML=PRN.specs.map((s,i)=>'<button class="b sm'+(i===PRN.sel?' on':'')+'" data-i="'+i+'">'+(i+1)+' · '+esc(s.titulo.replace('PLANTA — ','').slice(0,22))+'</button>').join('');t.querySelectorAll('button').forEach(b=>b.onclick=()=>{PRN.sel=+b.dataset.i;prCtl();const el=document.querySelector('.psw[data-i="'+PRN.sel+'"]');if(el)el.scrollIntoView({block:'nearest'})})}
+function prTabs(){const t=document.getElementById('pr-tabs');if(!t)return;t.innerHTML=PRN.specs.map((s,i)=>'<button data-i="'+i+'" title="'+esc(s.titulo+' — '+(s.sub||''))+'">'+esc(s.kind==='plan'?(s.geral?'Planta geral':s.titulo.replace('PLANTA — ','')+(/parte (\d+)\//.test(s.sub)?' ('+s.sub.match(/parte (\d+)\//)[1]+')':'')):s.titulo.replace('ADOTADAS','').replace('DOS ELEMENTOS','').trim())+'</button>').join('');t.querySelectorAll('button').forEach(b=>b.onclick=()=>{PRN.sel=+b.dataset.i;prShowAll()})}
 ACT['pr-gerar']=async function(){toast('Gerando pranchas…');const ok=await prBuild();if(!ok){PRN.specs=[];$('#pr-view')&&($('#pr-view').innerHTML='<p class="note">Desenhe ao menos um trecho no mapa para gerar as pranchas.</p>');return toast('Desenhe ao menos um trecho no mapa')}
  prTabs();prShowAll();pgSet();toast(PRN.specs.length+' pranchas geradas')};
-ACT['pr-print']=function(){if(!PRN.specs.length)return toast('Gere as pranchas primeiro');pgSet();window.print()};
+ACT['pr-print']=function(){if(!PRN.specs.length)return toast('Gere as pranchas primeiro');prPrepPrint();window.print()};
 function pgSet(){let st=document.getElementById('pgsz');if(!st){st=document.createElement('style');st.id='pgsz';document.head.appendChild(st)}const w=PAP[PRN.fmt];st.textContent=TAB==='prancha'&&w?'@page{size:'+w[0]+'mm '+w[1]+'mm;margin:0}':''}
 
 function rMem(){if(MEMSUB==='sin')rSinal();else if(MEMSUB==='det')rDet();else rMemCalc();finishPages();$('#tab-mem').insertAdjacentHTML('afterbegin',memBar())}
@@ -2020,7 +2022,7 @@ Object.assign(ACT,{
 
 /* ============ INÍCIO ============ */
 try{const th=localStorage.getItem(KEY+'-th');if(th)document.documentElement.dataset.theme=th}catch(e){}
-window.addEventListener('beforeprint',()=>{WIDE=true;document.body.classList.toggle('prn',TAB==='prancha');if(TAB==='mem')rMem()});window.addEventListener('afterprint',()=>document.body.classList.remove('prn'));
+window.addEventListener('beforeprint',()=>{WIDE=true;document.body.classList.toggle('prn',TAB==='prancha');if(TAB==='prancha')prPrepPrint();if(TAB==='mem')rMem()});window.addEventListener('afterprint',()=>{document.body.classList.remove('prn');const c=document.getElementById('pr-print');if(c)c.innerHTML=''});
 window.addEventListener('afterprint',()=>{WIDE=false;if(TAB==='mem')rMem()});
 let _m=isMob();window.addEventListener('resize',()=>{const m=isMob();if(m!==_m){_m=m;if(TAB==='secoes'||TAB==='mem')render();updateDerived()}});
 buildChrome();go('trechos');hist();
