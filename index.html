@@ -1124,6 +1124,9 @@ function placeClick(x,y){
   if(c.wA>0)ex.wA=r2(c.wA);if(c.sec)ex.sec=c.sec;
   const o=newInter(ex);pl.pend=null;save();toast(o.nome+' inserida seguindo a via — entrada de '+nf(len)+' m');paint();info();return;
  }
+ if(pl.k==='sv'){const io=legPick(x,y);if(io&&io.t&&TRC(io.t)){const ll=fromS(x,y),tt=TRC(io.t),pp=ptAt(tt.pts,io.d||0),s0=toS(io.lat,io.lng),cr=pp?(pp.tx*(-(y-s0[1]))-pp.ty*(x-s0[0])):0;
+   const ex={t:io.t,d:r2(io.d||0),ap:[ll[0],ll[1]],ia:io.id,lado:cr>0?'E':'D'};const c=svFind(pl.cod);if(c){ex.reg=c[0];ex.cod=c[1];ex.desc=c[2];ex.f=c[4];ex.dim=dimTxt(c[4])}
+   newItem('sv',ex);toast('Placa inserida na entrada "'+io.nome+'" — voltada para a via principal');save();paint();info();return}}
  const h=hitTrecho(x,y,pl.k==='sv'?160:44);if(!h)return toast('Toque mais perto de um trecho desenhado');
  SEL=h.t.id;$('#m-sel').value=SEL;const d=r2(h.d);
  const lin=(pl.k==='la')||(pl.k==='sh'&&pl.sub!=='outro'&&!(SHK[pl.sub]&&SHK[pl.sub].across));
@@ -1180,8 +1183,8 @@ function drawEl(g,C){_bg=g;
     else{for(let u=-W/2+.4;u<W/2-.1;u+=.8){const c=mv(p.lat,p.lng,-p.ty*u,p.tx*u);stroke([mv(c[0],c[1],-p.tx*1.5,-p.ty*1.5),mv(c[0],c[1],p.tx*1.5,p.ty*1.5)],WH,px(.4)+.5)}}
    }
   }else if(o.k==='sv'){
-   const p=ptAt(t.pts,o.d);if(!p)return;const sg=o.lado==='E'?1:-1,off=sg*((+o.off>0)?+o.off:(W/2+1.2)),c=mv(p.lat,p.lng,-p.ty*off,p.tx*off),s=toS(c[0],c[1]),r=Math.max(7,.35/mpp());
-   const s0=toS(p.lat,p.lng);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(s0[0],s0[1]);g.lineTo(s[0],s[1]);g.stroke();g.setLineDash([]);
+   const p=ptAt(t.pts,o.d);if(!p)return;const sg=o.lado==='E'?1:-1,off=sg*((+o.off>0)?+o.off:(W/2+1.2)),c=o.ap?o.ap:mv(p.lat,p.lng,-p.ty*off,p.tx*off),s=toS(c[0],c[1]),r=Math.max(7,.35/mpp());
+   const s0=toS(p.lat,p.lng);if(!o.ap){g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(s0[0],s0[1]);g.lineTo(s[0],s[1]);g.stroke();g.setLineDash([])}
    g.lineWidth=2.5;g.strokeStyle='#000';
    if(o.f==='circ'||o.reg==='R'&&o.f!=='oct'&&o.f!=='tri'){g.beginPath();g.arc(s[0],s[1],r,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#d32f2f';g.lineWidth=3;g.stroke()}
    else if(o.f==='oct'){g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;i?g.lineTo(s[0]+r*Math.cos(a),s[1]+r*Math.sin(a)):g.moveTo(s[0]+r*Math.cos(a),s[1]+r*Math.sin(a))}g.closePath();g.fillStyle='#d32f2f';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
@@ -1189,7 +1192,7 @@ function drawEl(g,C){_bg=g;
    else{g.beginPath();g.moveTo(s[0],s[1]-r);g.lineTo(s[0]+r,s[1]);g.lineTo(s[0],s[1]+r);g.lineTo(s[0]-r,s[1]);g.closePath();g.fillStyle=o.f==='quadObras'?'#ff9800':(o.reg==='M'?'#bdbdbd':'#fdd835');g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
    let dy=r+13;
    const im=plIm(o.cod);if(im){const sz=Math.min(72,Math.max(34,1.3/mpp()));dy=sz/2+12;
-    g.fillStyle='#fff';g.fillRect(s[0]-sz/2-2,s[1]-sz/2-2,sz+4,sz+4);g.drawImage(im,s[0]-sz/2,s[1]-sz/2,sz,sz);g.strokeStyle=(MP.selEl&&MP.selEl.id===o.id)?'#00e676':'#000';g.lineWidth=2;g.strokeRect(s[0]-sz/2-2,s[1]-sz/2-2,sz+4,sz+4)}
+    const rr=PLDIR.test(o.cod||'');g.save();g.translate(s[0],s[1]);if(rr)g.rotate((90-plAng(o))*Math.PI/180);g.fillStyle='#fff';g.fillRect(-sz/2-2,-sz/2-2,sz+4,sz+4);g.drawImage(im,-sz/2,-sz/2,sz,sz);g.strokeStyle=(MP.selEl&&MP.selEl.id===o.id)?'#00e676':'#000';g.lineWidth=2;g.strokeRect(-sz/2-2,-sz/2-2,sz+4,sz+4);g.restore();if(rr){g.save();g.translate(s[0],s[1]);g.rotate((90-plAng(o))*Math.PI/180);g.fillStyle='#00e676';g.beginPath();g.moveTo(0,-sz/2-9);g.lineTo(-4,-sz/2-3);g.lineTo(4,-sz/2-3);g.fill();g.restore()}}
    lab(s,(o.cod||'placa')+((+o.q>1)?' ×'+o.q:''),dy);
   }else if(o.k==='la'){
    const ln=subLine(t.pts,+o.d1||0,(+o.d2>0)?+o.d2:L),w=(+o.w>0)?+o.w:.3;if(ln.length<2)return;
@@ -1330,10 +1333,11 @@ async function exportDXF(){
     else for(let u=-W/2+.4;u<W/2-.1;u+=.8)pl(ly,rect([c[0]+nn[0]*u,c[1]+nn[1]*u],tt,nn,1.5,.2),1);
     tx(ly,[c[0]+nn[0]*(W/2+.5),c[1]+nn[1]*(W/2+.5)],.8,k.cod,0)}
   }else if(it.k==='sv'){
-   const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+PLR+.6)),c=U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
-   const s0=U([p.lat,p.lng]),nn=[-p.ty*sg,p.tx*sg],R=PLR;
-   const edge=[c[0]-nn[0]*R,c[1]-nn[1]*R];ln(ly,s0,edge);
-   if(BL[it.cod]){w(0,'INSERT');w(8,ly);w(2,BL[it.cod]);w(10,f(c[0]));w(20,f(c[1]));w(30,0);w(41,2*R);w(42,2*R);w(43,1);w(50,0)}
+   const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+PLR+.6)),c=it.ap?U(it.ap):U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
+   const s0=U([p.lat,p.lng]);let nn=[-p.ty*sg,p.tx*sg];const R=PLR;
+   if(it.ap){const ia=S.inters.find(v=>v.id===it.ia),c0=ia?U([ia.lat,ia.lng]):s0,dx=c[0]-c0[0],dy=c[1]-c0[1],dl=Math.hypot(dx,dy)||1;nn=[dx/dl,dy/dl]}
+   const edge=[c[0]-nn[0]*R,c[1]-nn[1]*R];if(!it.ap)ln(ly,s0,edge);
+   if(BL[it.cod]){w(0,'INSERT');w(8,ly);w(2,BL[it.cod]);w(10,f(c[0]));w(20,f(c[1]));w(30,0);w(41,2*R);w(42,2*R);w(43,1);w(50,f(PLDIR.test(it.cod||'')?plAng(it)-90:0))}
    else if(it.f==='circ')ci(ly,c,R);
    else if(it.f==='oct'){const q=[];for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;q.push([c[0]+R*Math.cos(a),c[1]+R*Math.sin(a)])}pl(ly,q,1)}
    else if(it.f==='tri')pl(ly,[[c[0]-R,c[1]+R*.8],[c[0]+R,c[1]+R*.8],[c[0],c[1]-R]],1);
@@ -1431,7 +1435,17 @@ document.addEventListener('change',e=>{if(e.target.id==='pk-f'){PK.f=e.target.va
 
 /* ---- seleção, arraste e painel de edição no mapa ---- */
 const selObj=()=>{const s=MP.selEl;if(!s)return null;return s.k==='inter'?S.inters.find(o=>o.id===s.id):S.itens.find(o=>o.id===s.id)};
-function placaLL(o,t,W){const p=ptAt(t.pts,o.d);if(!p)return null;const sg=o.lado==='E'?1:-1,off=sg*((+o.off>0)?+o.off:(W/2+1.2));return mv(p.lat,p.lng,-p.ty*off,p.tx*off)}
+const PLDIR=/^(R-(24|25|26|8|33|28)|A-(1|2|3|4|5|9|21|25|26|42)|PEM|MOF|IMC)/;
+function plAng(o){/* direção (graus, anti-horário a partir de leste) para onde a placa "aponta" = sentido do tráfego que ela serve */
+ const ex=(+o.rot||0);
+ if(o.ia){const i=S.inters.find(v=>v.id===o.ia);if(i&&i.mdl==='leg'){const G=legGeo(i);return Math.atan2(-G.end[1],-G.end[0])*180/Math.PI+ex}}
+ const t=TRC(o.t);if(!t||!t.pts)return 90+ex;const p=ptAt(t.pts,o.d);if(!p)return 90+ex;
+ return Math.atan2(p.ty,p.tx)*180/Math.PI+(o.lado==='E'?180:0)+ex}
+function legPick(x,y){/* clique dentro/ao lado da perna (área verde) de uma entrada de rua */
+ for(const o of S.inters){if(o.mdl!=='leg'||!o.lat)continue;const s0=toS(o.lat,o.lng),e=(x-s0[0])*mpp(),n=-(y-s0[1])*mpp(),G=legGeo(o),L=Math.hypot(G.end[0],G.end[1])||1,ux=G.end[0]/L,uy=G.end[1]/L,u=e*ux+n*uy,v=-e*uy+n*ux,a=(+o.wA||6)/2,sn=Math.max(.1,Math.sin(Math.min(Math.abs(+o.psi||90),175)*Math.PI/180));
+  if(u>=a/sn-.8&&u<=L+4&&Math.abs(v)<=(+o.wB||6)/2+4)return o}
+ return null}
+function placaLL(o,t,W){if(o.ap)return o.ap;const p=ptAt(t.pts,o.d);if(!p)return null;const sg=o.lado==='E'?1:-1,off=sg*((+o.off>0)?+o.off:(W/2+1.2));return mv(p.lat,p.lng,-p.ty*off,p.tx*off)}
 const widthOf=t=>{const r=compute().rows.find(r=>r.t.id===t.id);return r?r.W:6};
 function elHandles(o){
  if(o.k===undefined)return o.lat?[{key:'c',ll:[o.lat,o.lng]}]:[];
@@ -1452,6 +1466,7 @@ function hitEl(x,y){
 function dragEl(x,y){
  const o=selObj();if(!o)return;
  if(MP.selEl.k==='inter'){if(o.mdl==='leg'&&o.t){const h=hitTrecho(x,y,900,o.t);if(h){const p=ptAt(h.t.pts,h.d);o.lat=p.lat;o.lng=p.lng;o.rot=r2(Math.atan2(p.ty,p.tx)*180/Math.PI);o.d=r2(h.d)}paint();return}const ll=fromS(x,y);o.lat=ll[0];o.lng=ll[1];paint();return}
+ if(o.k==='sv'&&o.ap&&MP.dg==='p'){const ll=fromS(x,y);o.ap=[ll[0],ll[1]];paint();return}
  const h=hitTrecho(x,y,900,MP.dg==='p'?null:o.t);if(!h)return;o.t=h.t.id;const d=r2(h.d);
  if(MP.dg==='p'){o.d=d;o.lado=h.side;o.off=r2(Math.max(widthOf(h.t)/2+.3,h.dist*mpp()))}else o[MP.dg]=d;
  paint();
@@ -1466,7 +1481,7 @@ function elPanel(){
   else if(isI){ti='Interseção';g=F('Nome',eTxt(b+'nome',o.nome))+F('Tipo',eSel(b+'tipo',o.tipo,Object.keys(ITYPES).map(k=>[k,ITYPES[k].n]),1))+F('Via A (m)',eNum(b+'wA',o.wA))+F('Via B (m)',eNum(b+'wB',o.wB))+F('Raio (m)',eNum(b+'raio',o.raio))+F('Giro (°)',eNum(b+'rot',o.rot))+F('Seção',eSel(b+'sec',o.sec,S.secoes.map(s=>[s.id,s.nome])))+F('Entrada transv. (m)',eNum(b+'lenB',o.lenB,1,'0'))+F('Adic. (m²)',eNum(b+'ad',o.ad));extra='<div class="note">Área: '+nf(interA(o))+' m². Arraste o ponto para mover.</div>'}
  else{
   const tr=F('Trecho',eSel(b+'t',o.t,TO()));
-  if(o.k==='sv'){ti='Placa vertical';g='<label class="ef" style="grid-column:1/-1"><span>Código (catálogo ou manual)</span><input data-p="'+b+'cod" data-t="s" data-re="1" list="svcodes" value="'+esc(o.cod)+'"></label>'+F('Descrição',eTxt(b+'desc',o.desc))+F('Dimensão',eTxt(b+'dim',o.dim))+F('Forma',eSel(b+'f',o.f,[['circ','Circular'],['oct','Octogonal'],['tri','Triangular'],['quad','Losango'],['quadObras','Losango obras'],['quadSem','Losango semáforo'],['cruz','Losango cruz'],['ret','Retangular']],1))+F('Qtd',eNum(b+'q',o.q))+tr+F('Posição (m)',eNum(b+'d',o.d))+F('Lado',eSel(b+'lado',o.lado,pos))+F('Afast. do eixo (m)',eNum(b+'off',o.off,1,'auto'))+F('Suportes',eNum(b+'sup',o.sup,1,o.q||1,1));
+  if(o.k==='sv'){ti='Placa vertical';g='<label class="ef" style="grid-column:1/-1"><span>Código (catálogo ou manual)</span><input data-p="'+b+'cod" data-t="s" data-re="1" list="svcodes" value="'+esc(o.cod)+'"></label>'+F('Descrição',eTxt(b+'desc',o.desc))+F('Dimensão',eTxt(b+'dim',o.dim))+F('Forma',eSel(b+'f',o.f,[['circ','Circular'],['oct','Octogonal'],['tri','Triangular'],['quad','Losango'],['quadObras','Losango obras'],['quadSem','Losango semáforo'],['cruz','Losango cruz'],['ret','Retangular']],1))+F('Qtd',eNum(b+'q',o.q))+tr+(o.ap?'<div class="note" style="grid-column:1/-1">Placa na entrada de rua (posição livre). Arraste o ponto para mover. Giro 180° inverte o sentido.</div>':F('Posição (m)',eNum(b+'d',o.d))+F('Lado',eSel(b+'lado',o.lado,pos))+F('Afast. do eixo (m)',eNum(b+'off',o.off,1,'auto')))+F('Suportes',eNum(b+'sup',o.sup,1,o.q||1,1))+(PLDIR.test(o.cod||'')||o.ap?F('Giro adicional (°)',eNum(b+'rot',o.rot,1,'0')):'');
    extra='<div class="row" style="margin:8px 0">'+plImg(o.cod,64,o.f)+'<button class="b sm" data-act="el-det">Ver detalhe da placa</button></div>'}
   else if(o.k==='sh'){const k=SHK[o.sub]||SHK.outro;ti='Sinalização horizontal';g=tr+F('Marca',eSel(b+'sub',o.sub,Object.keys(SHK).map(x=>[x,SHK[x].n]),1))+(o.sub==='outro'?F('Código',eTxt(b+'cod',o.cod))+F('Descrição',eTxt(b+'desc',o.desc))+F('Unidade',eSel(b+'un',o.un||'m',[['m','m'],['m²','m²'],['un','un']],1))+F('Qtd',eNum(b+'q',o.q)):F('Estaca inicial (m)',eNum(b+'d1',o.d1))+(k.across?'':F('Estaca final (m)',eNum(b+'d2',o.d2,1,'fim')))+F('Ext. (m)',eNum(b+'ext',o.ext,1,'auto'))+F('Larg. (m)',eNum(b+'lw',o.lw,1,k.lw))+F('Linhas',eNum(b+'nl',o.nl,1,k.nl))+F('% pintado',eNum(b+'pct',o.pct,1,k.pct))+F('Qtd',eNum(b+'q',o.q)));extra='<div class="note">Arraste os pontos verdes para ajustar início/fim. Área: <b data-d="x:'+o.id+':area"></b></div>'}
   else if(o.k==='la'){ti="Linha d'água";g=tr+F('Estaca inicial (m)',eNum(b+'d1',o.d1))+F('Estaca final (m)',eNum(b+'d2',o.d2,1,'fim'))+F('Lados',eSel(b+'lados',o.lados,[['1','1 lado'],['2','2 lados']]))+F('Larg. (m)',eNum(b+'w',o.w))+F('Esp. (cm)',eNum(b+'esp',o.esp));extra='<div class="note">Concreto: <b data-d="x:'+o.id+':vol"></b> m³ · Fôrma: <b data-d="x:'+o.id+':forma"></b> m²</div>'}
