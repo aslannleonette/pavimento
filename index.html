@@ -788,7 +788,7 @@ function rQtd(){
 function rMemCalc(){
  const C=compute(),T=C.T,o=S.obra,P=S.params;
  const pal=o.pub?{c1:'#1F3864',c2:'#2E75B6',c3:'#D6E4F7',cg:'#F2F2F2'}:{c1:'#1A1A1A',c2:'#595959',c3:'#E8E8E8',cg:'#F5F5F5'};
- const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+(o.logo?'<br><img src="'+o.logo+'" style="height:30px;margin-top:4px">':'')+'</div>';
+ const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+'</div>';
  const head=tit=>'<div class="hdrw"><div class="hdr" style="margin:0;border:0;flex-wrap:wrap"><div class="lg">'+(o.logo?'<img src="'+o.logo+'" style="max-height:52px;max-width:70px">':'')+'</div><div class="ti"><b>'+esc(o.contratante).toUpperCase()+'</b><br>'+esc(o.secretaria)+'</div><div style="min-width:150px"><b>Doc.:</b> '+esc(o.doc)+'<br><b>Data:</b> '+esc(o.data.split('-').reverse().join('/'))+'</div><div class="ob"><b>Obra:</b> '+esc(o.nome)+' — '+esc(o.local)+'</div></div></div><h1>'+tit+'</h1>';
  const grp=[];C.rows.forEach(r=>{const k=r.t.loc||'—';let g=grp.find(x=>x.k===k);if(!g){g={k,r:[]};grp.push(g)}g.r.push(r)});
  let n=0,tb='';
@@ -1640,7 +1640,7 @@ function rDetPages(head,foot,numIni){
 function rSinal(){
  const C=compute(),X=C.X,o=S.obra;
  const pal=o.pub?{c1:'#1F3864',c2:'#2E75B6',c3:'#D6E4F7',cg:'#F2F2F2'}:{c1:'#1A1A1A',c2:'#595959',c3:'#E8E8E8',cg:'#F5F5F5'};
- const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+(o.logo?'<br><img src="'+o.logo+'" style="height:30px;margin-top:4px">':'')+'</div>';
+ const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+'</div>';
 const head=tit=>'<div class="hdrw"><div class="hdr" style="margin:0;border:0;flex-wrap:wrap"><div class="lg">'+(o.logo?'<img src="'+o.logo+'" style="max-height:52px;max-width:70px">':'')+'</div><div class="ti"><b>'+esc(o.contratante).toUpperCase()+'</b><br>'+esc(o.secretaria)+'</div><div style="min-width:150px"><b>Doc.:</b> '+esc(o.doc)+'<br><b>Data:</b> '+esc(o.data.split('-').reverse().join('/'))+'</div><div class="ob"><b>Obra:</b> '+esc(o.nome)+' — '+esc(o.local)+'</div></div></div><h1>'+tit+'</h1>';
  const tn=id=>{const t=TRC(id);return t?esc(t.nome):'—'};
  const stT=(ths,rows)=>'<table class="st"><thead><tr>'+ths.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';
@@ -1671,7 +1671,7 @@ const head=tit=>'<div class="hdrw"><div class="hdr" style="margin:0;border:0;fle
 }
 function rDet(){
  const o=S.obra,pal=o.pub?{c1:'#1F3864',c2:'#2E75B6',c3:'#D6E4F7',cg:'#F2F2F2'}:{c1:'#1A1A1A',c2:'#595959',c3:'#E8E8E8',cg:'#F5F5F5'};
- const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+(o.logo?'<br><img src="'+o.logo+'" style="height:30px;margin-top:4px">':'')+'</div>';
+ const foot='<div class="pfoot">PROJETO ELABORADO POR ASLANN LEONETTE - ENGº CIVIL - CREA 210821783-5, ART N° '+esc(o.art)+'</div>';
  const head=tit=>'<div class="hdrw"><div class="hdr" style="margin:0;border:0;flex-wrap:wrap"><div class="lg">'+(o.logo?'<img src="'+o.logo+'" style="max-height:52px;max-width:70px">':'')+'</div><div class="ti"><b>'+esc(o.contratante).toUpperCase()+'</b><br>'+esc(o.secretaria)+'</div><div style="min-width:150px"><b>Doc.:</b> '+esc(o.doc)+'<br><b>Data:</b> '+esc(o.data.split('-').reverse().join('/'))+'</div><div class="ob"><b>Obra:</b> '+esc(o.nome)+' — '+esc(o.local)+'</div></div></div><h1>'+tit+'</h1>';
  $('#tab-mem').innerHTML='<div class="paper" style="--c1:'+pal.c1+';--c2:'+pal.c2+';--c3:'+pal.c3+';--cg:'+pal.cg+'">'+rDetPages(head,foot,1)+'</div>';
 }
