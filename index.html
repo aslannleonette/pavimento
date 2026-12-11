@@ -1341,7 +1341,7 @@ async function exportDXF(opts){
     else for(let u=-W/2+.4;u<W/2-.1;u+=.8)pl(ly,rect([c[0]+nn[0]*u,c[1]+nn[1]*u],tt,nn,1.5,.2),1);
     tx(ly,[c[0]+nn[0]*(W/2+.5),c[1]+nn[1]*(W/2+.5)],.8,k.cod,0)}
   }else if(it.k==='sv'){
-   const p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+PLR+.6)),c=it.ap?U(it.ap):U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
+   const pg0=PR.length,p=ptAt(t.pts,it.d);if(!p)return;const sg=it.lado==='E'?1:-1,off=sg*((+it.off>0)?+it.off:(W/2+PLR+.6)),c=it.ap?U(it.ap):U(mv(p.lat,p.lng,-p.ty*off,p.tx*off)),ly=it.reg==='R'?'PLACAS_R':(it.reg==='A'?'PLACAS_A':'PLACAS_MANUAL');
    const s0=U([p.lat,p.lng]);let nn=[-p.ty*sg,p.tx*sg];const R=PLR;
    if(it.ap){const ia=S.inters.find(v=>v.id===it.ia),c0=ia?U([ia.lat,ia.lng]):s0,dx=c[0]-c0[0],dy=c[1]-c0[1],dl=Math.hypot(dx,dy)||1;nn=[dx/dl,dy/dl]}
    const edge=[c[0]-nn[0]*R,c[1]-nn[1]*R];if(!it.ap)ln(ly,s0,edge);
@@ -1355,6 +1355,7 @@ async function exportDXF(opts){
    const P0=[c[0]+nn[0]*R*1.2,c[1]+nn[1]*R*1.2],P1=[P0[0]+nn[0]*5+dr*2.5,P0[1]+nn[1]*5],P2=[P1[0]+dr*len,P1[1]];
    ln('PLACAS_CHAMADA',P0,P1);ln('PLACAS_CHAMADA',P1,P2);PR[PR.length-1].ul=true;
    tx('PLACAS_CHAMADA',[Math.min(P1[0],P2[0])+.2,P1[1]+.25],th,txt,0);PR[PR.length-1].call={txt,c,R,P1,P2,nn:nn.slice()};
+   for(let ix=pg0;ix<PR.length;ix++)PR[ix].pg=it.id;if(!it.ap&&PR[pg0]&&PR[pg0].k==='ln'){PR[pg0].stk=it.id;delete PR[pg0].pg}
   }else if(it.k==='la'){
    const l=subLine(t.pts,+it.d1||0,(+it.d2>0)?+it.d2:L),w=(+it.w>0)?+it.w:.3;if(l.length<2)return;
    const sides=((+it.lados||1)>1)?[-1,1]:[-1];sides.forEach(s=>{const A=U2(offLine(l,s*W/2)),B=U2(offLine(l,s*(W/2-w)));pl('LINHA_DAGUA',A,0);pl('LINHA_DAGUA',B,0);
@@ -1817,13 +1818,14 @@ function prDraw(PR,win,k,OP,LAB){LAB=LAB||{};
  const F2=n=>n.toFixed(2);let s='',fills='',used=new Set(),calls=[];
  const sw={PISTA:.5,EIXO:.25,INTERSECOES:.35,LINHA_DAGUA:.12,ESTACAS:.18,PLACAS_CHAMADA:.15};
  const hit=q=>{const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]);return Math.min(...xs)<ox+aw/2&&Math.max(...xs)>ox-aw/2&&Math.min(...ys)<oy+ah/2&&Math.max(...ys)>oy-ah/2};
- PR.forEach((p,pi)=>{
+ const G={};
+ const one=(p,pi)=>{
   if(p.k==='tx'&&/^LEONETTE CBUQ/.test(p.s))return;
   const c=PLC[p.ly]||'#000',w=(sw[p.ly]||.25)*k;
   if(p.k==='fill'){if(!OP.hach)return;const q=p.pts.map(T);if(!hit(q))return;fills+='<polygon points="'+q.map(a=>F2(a[0])+','+F2(a[1])).join(' ')+'" fill="url(#hv)" stroke="none"/>';used.add('HACH');return}
   if(p.k==='pl'||p.k==='ln'){
    if(p.ly==='PLACAS_CHAMADA'&&(p.ul||OP.chm==='num'))return;
-   let q=p.pts.map(T);if(!hit(q))return;
+   let q=p.pts.map(T);if(p.stk&&LAB['p'+p.stk]){const lb0=LAB['p'+p.stk];q[q.length-1]=[q[q.length-1][0]+lb0.dx,q[q.length-1][1]+lb0.dy]}if(!hit(q))return;
    if(p.ly==='ESTACAS'&&p.k==='ln'){const a=q[0],b=q[1],L=Math.hypot(a[0]-b[0],a[1]-b[1])||1,tl=Math.max(2.2*k,1.6*f);if(L>tl)q=[[b[0]+(a[0]-b[0])*tl/L,b[1]+(a[1]-b[1])*tl/L],b]}
    used.add(p.ly);
    s+='<'+(p.closed?'polygon':'polyline')+' points="'+q.map(a=>F2(a[0])+','+F2(a[1])).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"'+(p.lt==='DASHED'?' stroke-dasharray="'+3*k+' '+1.5*k+'"':'')+'/>';
@@ -1843,7 +1845,9 @@ function prDraw(PR,win,k,OP,LAB){LAB=LAB||{};
    s+=mov?'<g class="lab" data-k="'+pi+'" transform="translate('+F2(lb.dx)+' '+F2(lb.dy)+')" style="cursor:move">'+hit2+tt+'</g>':tt}
   else if(p.k==='img'){if(!inw(p.pts[0])||!SVI[p.cod])return;used.add(p.ly);const q=T(p.pts[0]),sz=Math.max(2*p.r*f,3.2*k);
    s+='<image href="data:image/webp;base64,'+SVI[p.cod]+'" x="'+F2(q[0]-sz/2)+'" y="'+F2(q[1]-sz/2)+'" width="'+F2(sz)+'" height="'+F2(sz)+'" transform="rotate('+F2(-(p.rot-th))+' '+F2(q[0])+' '+F2(q[1])+')"/>'}
- });
+ };
+ PR.forEach((p,pi)=>{const n0=s.length;one(p,pi);if(p.pg!=null&&s.length>n0){G[p.pg]=(G[p.pg]||'')+s.slice(n0);s=s.slice(0,n0)}});
+ Object.keys(G).forEach(id=>{const lb=LAB['p'+id]||{dx:0,dy:0};s+='<g class="lab plc" data-k="p'+id+'" transform="translate('+F2(lb.dx)+' '+F2(lb.dy)+')" style="cursor:move">'+G[id]+'</g>'});
  return{svg:fills+s,used,calls}}
 function prSigNow(){return JSON.stringify([S.trechos,S.itens,S.inters,S.secoes,S.obra.nome])}
 /* ---- especificação das folhas (calculada uma vez por geração) ---- */
@@ -1938,11 +1942,11 @@ function rPrancha(){
  $('#tab-prancha').innerHTML='<h2>Pranchas para impressão (PDF)</h2><div class="card"><span class="note">Mesmo desenho do DXF, uma folha por aba (como os layouts do AutoCAD). Cada folha tem seus próprios ajustes. <b>Imprimir / salvar PDF</b> imprime todas as folhas → “Salvar como PDF”, sem margens.</span>'+
  '<div class="row" style="margin-top:8px;gap:10px;align-items:center;flex-wrap:wrap"><label>Formato <select id="pr-fmt">'+opt('A1','A1 (841×594)',PRN.fmt)+opt('A2','A2 (594×420)',PRN.fmt)+opt('A3','A3 (420×297)',PRN.fmt)+'</select></label>'+
  '<label>Carimbo <select id="pr-stamp">'+opt('auto','Automático (A3 horizontal)',PRN.stamp)+opt('v','Lateral',PRN.stamp)+opt('h','Horizontal (rodapé)',PRN.stamp)+'</select></label>'+
- '<label>Escala das plantas <select id="pr-esc">'+opt('0','Automática',String(PRN.esc))+[500,1000,2000,2500,5000,10000].map(v=>opt(String(v),'1:'+v,String(PRN.esc))).join('')+'</select></label><label>Estacas por folha <input type="number" id="pr-epf" min="0" max="200" value="'+PRN.epf+'" style="width:60px" title="0 = automático (cabe na folha)"></label><span class="note" id="pr-ne"></span><button class="b p" data-act="pr-gerar">Regerar pranchas</button><button class="b" data-act="pr-print">Imprimir / salvar PDF (todas)</button><span style="margin-left:12px">Zoom</span><button class="b sm" id="pr-zm">−</button><input type="range" id="pr-zoom" min="40" max="400" value="'+Math.round(PRN.zoom*100)+'" style="width:140px"><button class="b sm" id="pr-zp">+</button><span id="pr-zv">'+Math.round(PRN.zoom*100)+'%</span></div>'+
+ '<label>Escala das plantas <select id="pr-esc">'+opt('0','Automática',String(PRN.esc))+[500,1000,2000,2500,5000,10000].map(v=>opt(String(v),'1:'+v,String(PRN.esc))).join('')+'</select></label><label>Estacas por folha <input type="number" id="pr-epf" min="0" max="200" value="'+PRN.epf+'" style="width:60px" title="0 = automático (cabe na folha)"></label><span class="note" id="pr-ne"></span><button class="b p" data-act="pr-gerar">Regerar pranchas</button><button class="b" data-act="pr-print">Imprimir / salvar PDF (todas)</button><span style="margin-left:12px">Zoom</span><button class="b sm" id="pr-zm">−</button><input type="range" id="pr-zoom" min="30" max="800" value="'+Math.round(PRN.zoom*100)+'" style="width:140px"><button class="b sm" id="pr-zp">+</button><span id="pr-zv">'+Math.round(PRN.zoom*100)+'%</span></div>'+
  '<h3 id="pr-ttl" style="margin:12px 0 4px"></h3><div id="pr-nopl" class="note" style="display:none">Esta folha não tem ajustes de desenho (conteúdo gerado do projeto).</div>'+
  '<div id="pr-opt" class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><label>Chamadas das placas <select id="pr-chm">'+opt('quebra','Texto com quebra de linha','')+opt('num','Numeradas + legenda','')+'</select></label>'+
  '<label><input type="checkbox" id="pr-grade"> Grade de coordenadas</label><label><input type="checkbox" id="pr-hach"> Hachura da via</label><label><input type="checkbox" id="pr-mapa"> Mapa de fundo</label><label>Fundo <select id="pr-layer">'+opt('sat','Satélite','')+opt('osm','Mapa','')+'</select></label><label>Clarear <input type="range" id="pr-clar" min="0" max="95" value="55" style="width:110px"> <span id="pr-clv"></span></label><button class="b sm" id="pr-all">Aplicar estes ajustes a todas as plantas</button></div>'+
- '<div id="pr-ctl" class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">Escala 1:<input type="number" id="pr-S" min="20" max="50000" step="50" style="width:80px"><button class="b sm" id="pr-sm">−</button><button class="b sm" id="pr-sp">+</button> Giro <input type="number" id="pr-th" step="1" style="width:70px">°<button class="b sm" id="pr-gm">−5°</button><button class="b sm" id="pr-gp">+5°</button><button class="b sm" id="pr-g0">Norte ↑</button><button class="b sm" id="pr-ga">Alinhar ao eixo</button> Mover <button class="b sm" id="pr-mL">←</button><button class="b sm" id="pr-mU">↑</button><button class="b sm" id="pr-mD">↓</button><button class="b sm" id="pr-mR">→</button><button class="b sm" id="pr-rs">Restaurar folha</button><span class="note">Arraste o desenho com o mouse; arraste os nomes (interseções e trechos) para reposicioná-los. Ctrl + roda = zoom.</span></div></div>'+
+ '<div id="pr-ctl" class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">Escala 1:<input type="number" id="pr-S" min="20" max="50000" step="50" style="width:80px"><button class="b sm" id="pr-sm">−</button><button class="b sm" id="pr-sp">+</button> Giro <input type="number" id="pr-th" step="1" style="width:70px">°<button class="b sm" id="pr-gm">−5°</button><button class="b sm" id="pr-gp">+5°</button><button class="b sm" id="pr-g0">Norte ↑</button><button class="b sm" id="pr-ga">Alinhar ao eixo</button> Mover <button class="b sm" id="pr-mL">←</button><button class="b sm" id="pr-mU">↑</button><button class="b sm" id="pr-mD">↓</button><button class="b sm" id="pr-mR">→</button><button class="b sm" id="pr-rs">Restaurar folha</button><span class="note">Arraste o desenho com o mouse; arraste as placas (continuam presas à estaca) e os nomes de interseções/trechos para reposicioná-los. Roda do mouse = zoom (no ponto do cursor); botão do meio/direito arrastando = mover a vista.</span></div></div>'+
  '<div id="pr-view"></div><div id="pr-tabs"></div><div id="pr-print"></div>';
  const g=id=>document.getElementById(id);
  const regen=()=>ACT['pr-gerar']();
@@ -1952,18 +1956,19 @@ function rPrancha(){
  g('pr-mapa').onchange=e=>prSetOp({mapa:e.target.checked});g('pr-layer').onchange=e=>prSetOp({layer:e.target.value},PRN.specs[PRN.sel].op.mapa);
  g('pr-clar').oninput=e=>{const v=+e.target.value;prSetOp({clar:v},false);g('pr-clv').textContent=v+'%';document.querySelectorAll('#pr-view .psheet rect[opacity]').forEach(r=>r.setAttribute('opacity',v/100))};
  g('pr-all').onclick=()=>{const op=PRN.specs[PRN.sel].op;PRN.specs.forEach(s=>{if(s.kind==='plan')Object.assign(s.op,op)});PRN.def=Object.assign({},op);toast('Ajustes aplicados a todas as plantas')};
- const setZ=z=>{PRN.zoom=Math.max(.4,Math.min(4,z));g('pr-zoom').value=Math.round(PRN.zoom*100);g('pr-zv').textContent=Math.round(PRN.zoom*100)+'%';document.querySelectorAll('#pr-view .psw').forEach(e=>e.style.width=PRN.zoom*100+'%')};
+ const setZ=(z,cx,cy)=>{const v0=document.getElementById('pr-view'),sv0=v0&&v0.querySelector('.psw svg'),r0=sv0&&sv0.getBoundingClientRect();PRN.zoom=Math.max(.3,Math.min(8,z));g('pr-zoom').value=Math.round(PRN.zoom*100);g('pr-zv').textContent=Math.round(PRN.zoom*100)+'%';document.querySelectorAll('#pr-view .psw').forEach(e=>e.style.width=PRN.zoom*100+'%');if(r0&&cx!=null){const r1=sv0.getBoundingClientRect(),fx=(cx-r0.left)/r0.width,fy=(cy-r0.top)/r0.height;v0.scrollLeft+=r1.left+fx*r1.width-cx;v0.scrollTop+=r1.top+fy*r1.height-cy}};
  g('pr-zoom').oninput=e=>setZ(e.target.value/100);g('pr-zm').onclick=()=>setZ(PRN.zoom-.2);g('pr-zp').onclick=()=>setZ(PRN.zoom+.2);
- const vw=g('pr-view');vw.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZ(PRN.zoom*(e.deltaY<0?1.12:1/1.12))}},{passive:false});
+ const vw=g('pr-view');vw.addEventListener('wheel',e=>{e.preventDefault();setZ(PRN.zoom*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+ let pn=null;vw.addEventListener('mousedown',e=>{if(e.button===1||e.button===2){pn={x:e.clientX,y:e.clientY,l:vw.scrollLeft,t:vw.scrollTop};e.preventDefault()}});vw.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('mousemove',e=>{if(pn){vw.scrollLeft=pn.l-(e.clientX-pn.x);vw.scrollTop=pn.t-(e.clientY-pn.y)}});window.addEventListener('mouseup',()=>{pn=null});
  const stdS=(S0,dir)=>{const a=PRSC.slice();return dir>0?(a.find(v=>v>S0)||S0):([...a].reverse().find(v=>v<S0)||S0)};
  g('pr-S').onchange=e=>prSetOv({S:Math.max(20,+e.target.value||500)});g('pr-sm').onclick=()=>prSetOv({S:stdS(prEff(PRN.specs[PRN.sel]).S,-1)});g('pr-sp').onclick=()=>prSetOv({S:stdS(prEff(PRN.specs[PRN.sel]).S,1)});
  g('pr-th').onchange=e=>prSetOv({th:+e.target.value||0});g('pr-gm').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th-5});g('pr-gp').onclick=()=>prSetOv({th:prEff(PRN.specs[PRN.sel]).th+5});g('pr-g0').onclick=()=>prSetOv({th:0});g('pr-ga').onclick=()=>prSetOv({th:PRN.specs[PRN.sel].win.th});
  const mv=(du,dv)=>{const sp=PRN.specs[PRN.sel];if(!sp)return;const e=prEff(sp),st=e.S*0.12*(PAP[PRN.fmt][0]/841)*.8;prSetOv({du:(sp.ov.du||0)+du*st,dv:(sp.ov.dv||0)+dv*st})};
  g('pr-mL').onclick=()=>mv(-1,0);g('pr-mR').onclick=()=>mv(1,0);g('pr-mU').onclick=()=>mv(0,1);g('pr-mD').onclick=()=>mv(0,-1);g('pr-rs').onclick=()=>{const sp=PRN.specs[PRN.sel];if(sp){sp.ov={};prShowAll()}};
  let dr=null;
- vw.addEventListener('mousedown',e=>{const w=e.target.closest('.psw');if(!w)return;const i=PRN.sel,sp=PRN.specs[i];if(!sp||sp.kind!=='plan')return;const sv=w.querySelector('svg'),r=sv.getBoundingClientRect();const lg=e.target.closest('.lab');if(lg){const kk=lg.dataset.k,cur=((sp.ov||{}).lab||{})[kk]||{dx:0,dy:0};dr={i,lab:kk,x:e.clientX,y:e.clientY,m:PAP[PRN.fmt][0]/r.width,g:lg,b:cur};e.preventDefault();return}dr={i,x:e.clientX,y:e.clientY,m:PAP[PRN.fmt][0]/r.width,g:sv.querySelector('#dg'+i)};e.preventDefault()});
+ vw.addEventListener('mousedown',e=>{if(e.button)return;const w=e.target.closest('.psw');if(!w)return;const i=PRN.sel,sp=PRN.specs[i];if(!sp||sp.kind!=='plan')return;const sv=w.querySelector('svg'),r=sv.getBoundingClientRect();const lg=e.target.closest('.lab');if(lg){const kk=lg.dataset.k,cur=((sp.ov||{}).lab||{})[kk]||{dx:0,dy:0};dr={i,lab:kk,x:e.clientX,y:e.clientY,m:PAP[PRN.fmt][0]/r.width,g:lg,b:cur};e.preventDefault();return}dr={i,x:e.clientX,y:e.clientY,m:PAP[PRN.fmt][0]/r.width,g:sv.querySelector('#dg'+i)};e.preventDefault()});
  window.addEventListener('mousemove',e=>{if(!dr||!dr.g)return;dr.dx=(e.clientX-dr.x)*dr.m;dr.dy=(e.clientY-dr.y)*dr.m;dr.g.setAttribute('transform','translate('+(dr.dx+(dr.b?dr.b.dx:0))+' '+(dr.dy+(dr.b?dr.b.dy:0))+')')});
- window.addEventListener('mouseup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.dx&&!d.dy)return;const sp=PRN.specs[d.i],ov=sp.ov=sp.ov||{};if(d.lab!=null){ov.lab=ov.lab||{};ov.lab[d.lab]={dx:d.b.dx+d.dx,dy:d.b.dy+d.dy};return}const e=prEff(sp),f=e.S/1000;ov.du=(ov.du||0)-d.dx*f;ov.dv=(ov.dv||0)+d.dy*f;prShowAll()});
+ window.addEventListener('mouseup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.dx&&!d.dy)return;const sp=PRN.specs[d.i],ov=sp.ov=sp.ov||{};if(d.lab!=null){ov.lab=ov.lab||{};ov.lab[d.lab]={dx:d.b.dx+d.dx,dy:d.b.dy+d.dy};prShowAll();return}const e=prEff(sp),f=e.S/1000;ov.du=(ov.du||0)-d.dx*f;ov.dv=(ov.dv||0)+d.dy*f;prShowAll()});
  if(!PRN.specs.length||PRN.sig!==sg){regen();return}
  prTabs();prShowAll()}
 function prTabs(){const t=document.getElementById('pr-tabs');if(!t)return;t.innerHTML=PRN.specs.map((s,i)=>'<button data-i="'+i+'" title="'+esc(s.titulo+' — '+(s.sub||''))+'">'+esc(s.kind==='plan'?(s.geral?'Planta geral':s.titulo.replace('PLANTA — ','')+(/parte (\d+)\//.test(s.sub)?' ('+s.sub.match(/parte (\d+)\//)[1]+')':'')):s.titulo.replace('ADOTADAS','').replace('DOS ELEMENTOS','').trim())+'</button>').join('');t.querySelectorAll('button').forEach(b=>b.onclick=()=>{PRN.sel=+b.dataset.i;prShowAll()})}
